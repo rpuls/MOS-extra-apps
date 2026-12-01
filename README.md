@@ -21,6 +21,7 @@ Removing the source stops offering these apps and stops their updates. Anything 
 | App | What it does |
 | --- | --- |
 | [`epson2paperless`](.mos/epson2paperless/) | Asks an Epson scanner on your network for a scan and files it in Paperless-ngx. A plugin for the official `paperless-ngx` package: install that first and connect the two, and the Paperless address comes from the connection. Packages [`mtheuma/epson2paperless`](https://github.com/mtheuma/epson2paperless). Triggered by an HTTP request rather than by the scanner's own Scan button — [why](.mos/epson2paperless/README.md#what-this-package-cannot-do). |
+| [`sitewatcher`](.mos/sitewatcher/) | Watches the websites you run: uptime and response-time history, warnings before a TLS certificate or domain registration expires, and optional public status pages. MOS creates your SiteWatcher account at install. Packages [`NikKurkov/sitewatcher`](https://github.com/NikKurkov/sitewatcher), and needs MOS 0.24.0 or newer. |
 
 ## Layout
 
@@ -28,11 +29,13 @@ Everything MOS reads lives in `.mos/`, one folder per app, each folder named for
 
 ```
 .mos/
-└── epson2paperless/
-    ├── manifest.json   # the package definition
-    ├── Dockerfile      # pins the upstream image by digest
-    ├── icon.svg        # catalog icon
-    └── README.md       # technical reference
+├── epson2paperless/
+│   ├── manifest.json   # the package definition
+│   ├── Dockerfile      # pins the upstream image by digest
+│   ├── icon.svg        # catalog icon
+│   └── README.md       # technical reference
+└── sitewatcher/
+    └── ...             # the same, plus screenshots/ and the mos-account command
 ```
 
 That shape is what makes this a catalog rather than a single app. A repository with `manifest.json` at the root of `.mos/` publishes exactly one app, and MOS never looks for package folders beside it; [MOS-external-app-example](https://github.com/rpuls/MOS-external-app-example) is that shape, and is the one to copy when packaging a project's own app.
