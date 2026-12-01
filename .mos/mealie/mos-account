@@ -1,0 +1,73 @@
+#!/opt/mealie/bin/python3
+"""MOS account command: one JSON line {username, email, password} on stdin; takes over Mealie's placeholder admin."""
+import json
+import os
+import sys
+
+
+def answer(**fields):
+    print(json.dumps(fields))
+    sys.exit(0 if "result" in fields else 1)
+
+
+try:
+    account = json.loads(sys.stdin.readline())
+    username = str(account.get("username", "")).strip()
+    email = str(account.get("email", "")).strip().lower()
+    password = str(account.get("password", ""))
+except ValueError:
+    answer(error="failed", detail="input is not JSON")
+
+if not username or len(username) > 64:
+    answer(error="username-rejected", detail="Mealie usernames are 1 to 64 characters")
+if "@" not in email:
+    answer(error="failed", detail="an email address is required")
+
+# The database belongs to the app's own user; a root-owned journal file would lock Mealie out of it.
+data = os.stat("/app/data")
+if os.getuid() == 0:
+    os.setgid(data.st_gid)
+    os.setuid(data.st_uid)
+
+try:
+    from mealie.core.config import get_app_settings
+    from mealie.core.security import hash_password
+    from mealie.core.security.hasher import get_hasher
+    from mealie.db.db_setup import session_context
+    from mealie.db.models.users.users import AuthMethod
+    from mealie.repos.repository_factory import AllRepositories
+except Exception as error:
+    answer(error="not-ready", detail=f"Mealie could not be loaded ({type(error).__name__})")
+
+placeholder_email = get_app_settings()._DEFAULT_EMAIL.strip().lower()
+
+with session_context() as session:
+    users = AllRepositories(session, group_id=None, household_id=None).users
+    try:
+        everyone = users.get_all()
+    except Exception as error:
+        answer(error="not-ready", detail=f"Mealie has not created its database yet ({type(error).__name__})")
+    admins = [user for user in everyone if user.admin]
+    owner = next((user for user in admins if user.email == placeholder_email), None)
+    created = owner is not None
+    if not created:
+        owner = next((user for user in admins if user.username == username), None) or (admins[0] if admins else None)
+    if owner is None:
+        answer(error="not-ready", detail="Mealie has not created its first administrator yet")
+    clash = next((user for user in everyone if user.id != owner.id and (user.username == username or user.email == email)), None)
+    if clash is not None:
+        answer(error="username-rejected", detail="another Mealie user already has that username or email")
+
+    owner.username = username
+    owner.email = email
+    if created:
+        owner.full_name = username.split("@")[0]
+    owner.auth_method = AuthMethod.MEALIE
+    owner.locked_at = None
+    owner.login_attemps = 0
+    users.update(owner.id, owner)
+    # A new hash signs out every browser, so an unchanged password is left alone.
+    if created or not get_hasher().verify(password, owner.password):
+        users.update_password(owner.id, hash_password(password))
+
+answer(result="created" if created else "updated")
