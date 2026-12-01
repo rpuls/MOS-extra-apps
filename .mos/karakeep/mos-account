@@ -1,0 +1,77 @@
+#!/usr/bin/env node
+// MOS account command: one JSON line {username, email, password} on stdin. Karakeep signs in by email,
+// and its own first-user signup is off, so this writes the owner the way Karakeep's User.createRaw does.
+const crypto = require('node:crypto');
+const fs = require('node:fs');
+const path = require('node:path');
+
+function answer(fields) {
+  console.log(JSON.stringify(fields));
+  process.exit('result' in fields ? 0 : 1);
+}
+
+// bcryptjs lives only in the workers' pnpm store, under a versioned folder name.
+function requireBcrypt() {
+  const store = '/app/apps/workers/node_modules/.pnpm';
+  const folder = fs.readdirSync(store).find((name) => name.startsWith('bcryptjs@'));
+  return require(path.join(store, folder, 'node_modules', 'bcryptjs'));
+}
+
+function newId() {
+  return `c${crypto.randomBytes(18).toString('base64url').toLowerCase().replace(/[^a-z0-9]/g, '').padEnd(23, '0').slice(0, 23)}`;
+}
+
+let input = '';
+process.stdin.on('data', (chunk) => { input += chunk; });
+process.stdin.on('end', () => {
+  let account;
+  try {
+    account = JSON.parse(input.split('\n')[0]);
+  } catch {
+    answer({ error: 'failed', detail: 'input is not JSON' });
+  }
+  const email = String(account.email || '').trim().toLowerCase();
+  const password = String(account.password || '');
+  if (!/^[^@\s]+@[^@\s]+$/.test(email)) answer({ error: 'username-rejected', detail: 'Karakeep signs in with an email address' });
+  if (password.length < 8) answer({ error: 'password-rejected', detail: 'Karakeep passwords are at least 8 characters' });
+
+  let db;
+  let bcrypt;
+  try {
+    const Database = require('/app/node_modules/better-sqlite3');
+    bcrypt = requireBcrypt();
+    db = new Database(path.join(process.env.DATA_DIR || '/data', 'db.db'), { timeout: 15000 });
+    db.prepare('SELECT id FROM account LIMIT 1').get();
+  } catch (error) {
+    answer({ error: 'not-ready', detail: `Karakeep has not created its database yet (${error.code || error.name})` });
+  }
+
+  const now = Date.now();
+  const owner = db.prepare("SELECT id FROM user WHERE role = 'admin' ORDER BY createdAt LIMIT 1").get();
+  const clash = db.prepare('SELECT id FROM user WHERE email = ?').get(email);
+  if (clash && (!owner || clash.id !== owner.id)) answer({ error: 'username-rejected', detail: 'another Karakeep user already has that email' });
+
+  if (!owner) {
+    const id = newId();
+    const hash = bcrypt.hashSync(password, 10);
+    const name = email.split('@')[0];
+    db.transaction(() => {
+      db.prepare("INSERT INTO user (id, name, email, emailVerified, role, bookmarkClickAction, createdAt, updatedAt) VALUES (?, ?, ?, 1, 'admin', 'expand_bookmark_preview', ?, ?)").run(id, name, email, now, now);
+      db.prepare("INSERT INTO account (id, accountId, providerId, userId, password, createdAt, updatedAt) VALUES (?, ?, 'credential', ?, ?, ?, ?)").run(newId(), id, id, hash, now, now);
+    })();
+    answer({ result: 'created' });
+  }
+
+  const credential = db.prepare("SELECT id, password FROM account WHERE userId = ? AND providerId = 'credential'").get(owner.id);
+  db.transaction(() => {
+    db.prepare('UPDATE user SET email = ?, updatedAt = ? WHERE id = ?').run(email, now, owner.id);
+    // A new hash signs out every browser, so an unchanged password is left alone.
+    const unchanged = credential?.password && !credential.password.startsWith('bcrypt-salted:') && bcrypt.compareSync(password, credential.password);
+    if (unchanged) return;
+    const hash = bcrypt.hashSync(password, 10);
+    if (credential) db.prepare('UPDATE account SET password = ?, updatedAt = ? WHERE id = ?').run(hash, now, credential.id);
+    else db.prepare("INSERT INTO account (id, accountId, providerId, userId, password, createdAt, updatedAt) VALUES (?, ?, 'credential', ?, ?, ?, ?)").run(newId(), owner.id, owner.id, hash, now, now);
+    db.prepare('DELETE FROM session WHERE userId = ?').run(owner.id);
+  })();
+  answer({ result: 'updated' });
+});
