@@ -1,0 +1,60 @@
+#!/usr/bin/env node
+// MOS account command: one JSON line {username, email, password} on stdin. Umami's first migration seeds an
+// administrator "admin" with the public password "umami"; this renames it and sets the owner's password through
+// Umami's own API on loopback. MOS keeps the app's address on its "being set up" page until this has run.
+const base = `http://127.0.0.1:${process.env.PORT || 3000}`;
+
+function answer(fields) {
+  console.log(JSON.stringify(fields));
+  process.exit('result' in fields ? 0 : 1);
+}
+
+async function call(method, path, body, token) {
+  const res = await fetch(`${base}${path}`, {
+    method,
+    headers: { 'content-type': 'application/json', ...(token ? { authorization: `Bearer ${token}` } : {}) },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+  const text = await res.text();
+  let json = null;
+  try { json = JSON.parse(text); } catch { /* not JSON */ }
+  return { ok: res.ok, status: res.status, json };
+}
+
+async function signIn(username, password) {
+  const res = await call('POST', '/api/auth/login', { username, password });
+  return res.ok ? res.json : null;
+}
+
+let input = '';
+process.stdin.on('data', (chunk) => { input += chunk; });
+process.stdin.on('end', async () => {
+  let account;
+  try {
+    account = JSON.parse(input.split('\n')[0]);
+  } catch {
+    answer({ error: 'failed', detail: 'input is not JSON' });
+  }
+  const username = String(account.username || '').trim();
+  const password = String(account.password || '');
+  if (!/^[A-Za-z0-9@._-]{1,255}$/.test(username)) answer({ error: 'username-rejected', detail: 'Use letters, digits and @._- for the Umami username' });
+  if (password.length < 8) answer({ error: 'password-rejected', detail: 'Umami passwords are at least 8 characters' });
+
+  try {
+    const heartbeat = await call('GET', '/api/heartbeat');
+    if (!heartbeat.ok) answer({ error: 'not-ready', detail: `Umami answered ${heartbeat.status}` });
+  } catch (error) {
+    answer({ error: 'not-ready', detail: `Umami is not answering yet (${error.cause?.code || error.name})` });
+  }
+
+  const seeded = await signIn('admin', 'umami');
+  if (!seeded) {
+    // Umami can only change a password with the current one, so a later run confirms the sign-in (reset: false).
+    if (await signIn(username, password)) answer({ result: 'updated' });
+    answer({ error: 'password-rejected', detail: 'Umami did not accept that username and password' });
+  }
+  const changed = await call('POST', `/api/users/${seeded.user.id}`, { username, password, role: 'admin' }, seeded.token);
+  if (!changed.ok) answer({ error: 'failed', detail: `Umami refused the new sign-in (${changed.status})` });
+  if (!(await signIn(username, password))) answer({ error: 'failed', detail: 'the new sign-in did not work' });
+  answer({ result: 'created' });
+});
