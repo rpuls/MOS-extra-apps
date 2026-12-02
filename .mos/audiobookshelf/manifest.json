@@ -2,7 +2,7 @@
   "manifestVersion": 1,
   "id": "audiobookshelf",
   "name": "Audiobookshelf",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "appVersion": "2.38.0",
   "minimumMosVersion": "0.24.0",
   "summary": "Your own audiobook and podcast server: listen on any device, and pick up exactly where you left off.",
@@ -74,7 +74,7 @@
     "group": "Media",
     "name": "Audiobookshelf",
     "description": "Audiobooks and podcasts",
-    "icon": "mdi-headphones"
+    "icon": "audiobookshelf"
   },
   "catalog": {
     "description": "Audiobookshelf is a home for your audiobooks and podcasts. Upload the audiobooks you own, or subscribe to podcasts and let it download new episodes, then listen in the browser or in the Audiobookshelf apps for Android and iOS. Your place in every book is saved on your server, so you can switch from phone to laptop mid-chapter.",

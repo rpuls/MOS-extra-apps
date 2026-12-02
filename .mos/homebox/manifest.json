@@ -2,7 +2,7 @@
   "manifestVersion": 1,
   "id": "homebox",
   "name": "Homebox",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "appVersion": "0.27.1",
   "minimumMosVersion": "0.24.0",
   "summary": "An inventory of everything you own: where it is, what it cost, when the warranty runs out, with photos and receipts.",
@@ -77,7 +77,7 @@
     "group": "Home",
     "name": "Homebox",
     "description": "Everything you own, and where it is",
-    "icon": "mdi-package-variant-closed"
+    "icon": "homebox"
   },
   "catalog": {
     "description": "Homebox keeps a record of the things in your home: which room or box they are in, when and where you bought them, what they cost, their serial numbers and when their warranty ends. Attach photos, receipts and manuals, print QR labels for boxes, and log maintenance. When you move, insure or claim on something, the details are already written down.",

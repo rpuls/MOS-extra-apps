@@ -2,7 +2,7 @@
   "manifestVersion": 1,
   "id": "grocy",
   "name": "Grocy",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "appVersion": "4.7.1",
   "minimumMosVersion": "0.24.0",
   "summary": "Run your household: what is in the fridge and the pantry, what runs out soon, the shopping list, recipes and chores.",
@@ -85,7 +85,7 @@
     "group": "Home",
     "name": "Grocy",
     "description": "Groceries, stock and chores",
-    "icon": "mdi-fridge-outline"
+    "icon": "grocy"
   },
   "catalog": {
     "description": "Grocy keeps track of the food and supplies in your home. Add what you buy, and it tells you what is running out, what has to be eaten first and what goes on the shopping list. It also plans meals from your recipes, reminds you of household chores and tasks, and keeps notes on appliances and batteries. Scan barcodes with a phone camera to add and use up products quickly.",

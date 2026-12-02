@@ -2,7 +2,7 @@
   "manifestVersion": 1,
   "id": "node-red",
   "name": "Node-RED",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "appVersion": "5.0.10",
   "minimumMosVersion": "0.24.0",
   "summary": "Wire your devices, apps and web services together by drawing flows in the browser, then let them run on your server around the clock.",
@@ -90,7 +90,7 @@
     "group": "Tools",
     "name": "Node-RED",
     "description": "Automations drawn as flows",
-    "icon": "mdi-sitemap-outline"
+    "icon": "node-red"
   },
   "catalog": {
     "description": "Node-RED is a visual tool for automating things. You drag blocks onto a canvas and wire them together: when this happens, do that. A flow can poll a website every hour, react to a smart sensor, receive a webhook, reshape data with a few lines of JavaScript, and send the result to a phone, a spreadsheet or another app. Thousands of community blocks add support for smart home devices, databases and online services.",

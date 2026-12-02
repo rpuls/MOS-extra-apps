@@ -2,7 +2,7 @@
   "manifestVersion": 1,
   "id": "hedgedoc",
   "name": "HedgeDoc",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "appVersion": "1.12.3",
   "minimumMosVersion": "0.24.0",
   "summary": "Write Markdown notes together in real time, see them rendered as you type, and share them as a page or a slide deck.",
@@ -101,7 +101,7 @@
     "group": "Office",
     "name": "HedgeDoc",
     "description": "Collaborative Markdown notes",
-    "icon": "mdi-language-markdown-outline"
+    "icon": "hedgedoc"
   },
   "catalog": {
     "description": "HedgeDoc is a collaborative Markdown editor in the browser. Type on one side and watch the formatted page appear on the other, with tables, checklists, code, maths and diagrams. Several people can edit the same note at once, and any note can be published as a clean web page or presented as slides. Use it for meeting notes, trip plans, club minutes or documentation.",

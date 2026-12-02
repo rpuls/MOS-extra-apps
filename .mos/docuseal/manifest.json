@@ -2,7 +2,7 @@
   "manifestVersion": 1,
   "id": "docuseal",
   "name": "DocuSeal",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "appVersion": "3.4.1",
   "minimumMosVersion": "0.24.0",
   "summary": "Send PDFs to be filled in and signed online, and keep the signed copies on your own server.",
@@ -87,7 +87,7 @@
     "group": "Office",
     "name": "DocuSeal",
     "description": "Documents to fill in and sign",
-    "icon": "mdi-draw-pen"
+    "icon": "docuseal"
   },
   "catalog": {
     "description": "DocuSeal turns a PDF into a form people can fill in and sign in their browser or on their phone. Upload a membership form, an agreement or a consent letter, let DocuSeal find the blanks or place fields yourself, then send a link to each person who needs to sign. You see who has signed, and the completed PDFs, with an audit trail, stay on your server.",

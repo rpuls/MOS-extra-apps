@@ -2,7 +2,7 @@
   "manifestVersion": 1,
   "id": "freshrss",
   "name": "FreshRSS",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "appVersion": "1.31.0",
   "minimumMosVersion": "0.24.0",
   "summary": "Follow the websites, blogs and news you care about in one calm reading list, with no algorithm deciding what you see.",
@@ -76,7 +76,7 @@
     "group": "Tools",
     "name": "FreshRSS",
     "description": "News and blogs you follow",
-    "icon": "mdi-rss"
+    "icon": "freshrss"
   },
   "catalog": {
     "description": "FreshRSS gathers the latest posts from the websites, blogs, podcasts and news sources you subscribe to into one reading list, in the order they were published. It checks your feeds every half hour, keeps what you starred, and syncs with the phone and desktop RSS apps you already like.",

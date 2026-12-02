@@ -2,7 +2,7 @@
   "manifestVersion": 1,
   "id": "forgejo",
   "name": "Forgejo",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "appVersion": "17.0.2",
   "minimumMosVersion": "0.24.0",
   "summary": "Your own Git hosting: repositories, issues, pull requests and a wiki for your code and documents, on your server.",
@@ -84,7 +84,7 @@
     "group": "Tools",
     "name": "Forgejo",
     "description": "Your Git repositories",
-    "icon": "mdi-source-branch"
+    "icon": "forgejo"
   },
   "catalog": {
     "description": "Forgejo is a home for your Git repositories, in the style of the big code-hosting sites. Push your projects, track work in issues and milestones, review changes in pull requests, keep notes in a wiki, and mirror repositories you depend on. Forgejo is developed in the open by a non-profit community, and runs comfortably on a small server.",

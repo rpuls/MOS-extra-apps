@@ -2,7 +2,7 @@
   "manifestVersion": 1,
   "id": "mattermost",
   "name": "Mattermost",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "appVersion": "12.1.1",
   "minimumMosVersion": "0.24.0",
   "summary": "Team chat on your own server: channels, threads, direct messages and file sharing, with desktop and phone apps.",
@@ -132,7 +132,7 @@
     "group": "Communication",
     "name": "Mattermost",
     "description": "Team and family chat",
-    "icon": "mdi-forum-outline"
+    "icon": "mattermost"
   },
   "catalog": {
     "description": "Mattermost is a chat workspace for a team, a club or a family. Talk in channels by topic, reply in threads, send direct messages, share files and search everything that was said. Messages support Markdown, emoji and tables. The desktop apps and the Mattermost phone apps connect to your own server.",

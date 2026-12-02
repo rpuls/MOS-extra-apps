@@ -2,7 +2,7 @@
   "manifestVersion": 1,
   "id": "karakeep",
   "name": "Karakeep",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "appVersion": "0.35.0",
   "minimumMosVersion": "0.24.0",
   "summary": "Save links, notes and images to read later. Karakeep keeps a copy of every page and finds anything you saved with full-text search.",
@@ -131,7 +131,7 @@
     "group": "Tools",
     "name": "Karakeep",
     "description": "Bookmarks and read-it-later",
-    "icon": "mdi-bookmark-multiple"
+    "icon": "karakeep"
   },
   "catalog": {
     "description": "Karakeep is a home for everything you want to keep from the web. Save a link, a note or an image from your browser or phone, and Karakeep fetches the page, keeps a readable copy and a screenshot, and makes all of it searchable, so an article is still there when the site is gone. Sort things into lists, highlight passages, and let an AI service you choose suggest tags.",

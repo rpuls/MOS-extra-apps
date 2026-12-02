@@ -2,7 +2,7 @@
   "manifestVersion": 1,
   "id": "changedetection",
   "name": "changedetection.io",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "appVersion": "0.71.1",
   "minimumMosVersion": "0.24.0",
   "summary": "Get told when a web page changes: a price drops, tickets go on sale, opening hours or a timetable are updated.",
@@ -66,7 +66,7 @@
     "group": "Tools",
     "name": "changedetection.io",
     "description": "Alerts when web pages change",
-    "icon": "mdi-eye-refresh-outline"
+    "icon": "changedetection"
   },
   "catalog": {
     "description": "changedetection.io keeps an eye on web pages for you. Give it the address of a product, a timetable, a tickets page or a notice board, and it checks on a schedule and tells you what changed, with the old and new text side by side. Watch just one part of a page, ignore the noise, and get alerts by email or in the chat apps you already use.",

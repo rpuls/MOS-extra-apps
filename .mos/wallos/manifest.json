@@ -2,7 +2,7 @@
   "manifestVersion": 1,
   "id": "wallos",
   "name": "Wallos",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "appVersion": "5.13.0",
   "minimumMosVersion": "0.24.0",
   "summary": "Keep track of every subscription you pay for: what it costs per month and year, when it renews, and what to cancel.",
@@ -76,7 +76,7 @@
     "group": "Finance",
     "name": "Wallos",
     "description": "Your subscriptions and what they cost",
-    "icon": "mdi-repeat"
+    "icon": "wallos"
   },
   "catalog": {
     "description": "Wallos is a list of everything you pay for on repeat: streaming, software, insurance, memberships, meal boxes. Add each subscription once, and Wallos shows what they cost together per month and per year, which payments are coming up this week, and which ones you could do without. It can remind you before a renewal or the end of a trial, and keeps track for the whole household.",

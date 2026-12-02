@@ -2,7 +2,7 @@
   "manifestVersion": 1,
   "id": "ntfy",
   "name": "ntfy",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "appVersion": "2.38.3",
   "minimumMosVersion": "0.24.0",
   "summary": "Your own push notifications: send a message to your phone or browser from any script, app or smart device with one web request.",
@@ -81,7 +81,7 @@
     "group": "Tools",
     "name": "ntfy",
     "description": "Push notifications to your phone",
-    "icon": "mdi-bell-ring-outline"
+    "icon": "ntfy"
   },
   "catalog": {
     "description": "ntfy (pronounced notify) lets anything you run tell you when something happens. A backup script, a smart doorbell, a price alert or another app on your server sends one web request to a topic, and the message pops up on your phone through the ntfy Android app or in your browser. Messages can carry a title, priority, tags, links and attachments.",

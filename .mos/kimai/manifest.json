@@ -2,7 +2,7 @@
   "manifestVersion": 1,
   "id": "kimai",
   "name": "Kimai",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "appVersion": "2.74.0",
   "minimumMosVersion": "0.24.0",
   "summary": "Time tracking for freelancers and small teams: track hours per customer and project, see your week, and turn it into invoices.",
@@ -123,7 +123,7 @@
     "group": "Work",
     "name": "Kimai",
     "description": "Hours per customer and project",
-    "icon": "mdi-timer-outline"
+    "icon": "kimai"
   },
   "catalog": {
     "description": "Kimai records where your working time goes. Start a timer or enter hours afterwards, book them to a customer, project and activity, and see your day, week and month at a glance. Set budgets and hourly rates, export timesheets, and create invoices from the hours you tracked. It works for one freelancer as well as for a team, with roles and approvals.",

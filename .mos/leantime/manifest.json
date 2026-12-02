@@ -2,7 +2,7 @@
   "manifestVersion": 1,
   "id": "leantime",
   "name": "Leantime",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "appVersion": "3.17.0",
   "minimumMosVersion": "0.24.0",
   "summary": "Plan projects with to-dos, boards, milestones and goals, in a project manager made for people who are not project managers.",
@@ -140,7 +140,7 @@
     "group": "Office",
     "name": "Leantime",
     "description": "Projects, to-dos and milestones",
-    "icon": "mdi-clipboard-check-multiple-outline"
+    "icon": "leantime"
   },
   "catalog": {
     "description": "Leantime is a project manager for teams, clubs and families who just want to get things done. Break a project into to-dos, move them across a board, group them into milestones on a timeline, and keep goals, ideas and documents beside the work. My Work gathers everything due for you across projects, and timesheets track the hours spent.",

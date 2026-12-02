@@ -2,7 +2,7 @@
   "manifestVersion": 1,
   "id": "umami",
   "name": "Umami",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "appVersion": "3.5.0",
   "minimumMosVersion": "0.24.0",
   "summary": "Simple, privacy-friendly statistics for your websites: visitors, pages, sources and devices, without cookies and without sending your visitors to a third party.",
@@ -134,7 +134,7 @@
     "group": "Tools",
     "name": "Umami",
     "description": "Visitors to your websites",
-    "icon": "mdi-chart-line"
+    "icon": "umami-light"
   },
   "catalog": {
     "description": "Umami shows how people find and use the websites you run: visitors, page views, where they came from, which pages they read, and on what devices. It needs no cookies and stores no personal data, so there is no consent banner to show, and the numbers stay on your own server instead of feeding an advertising company. Add one small script to each website, and Umami does the rest.",

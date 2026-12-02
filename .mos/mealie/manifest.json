@@ -2,7 +2,7 @@
   "manifestVersion": 1,
   "id": "mealie",
   "name": "Mealie",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "appVersion": "3.31.0",
   "minimumMosVersion": "0.24.0",
   "summary": "Your recipes in one place: import them from any website, plan the week's meals and shop from one list.",
@@ -85,7 +85,7 @@
     "group": "Home",
     "name": "Mealie",
     "description": "Recipes, meal plans and shopping lists",
-    "icon": "mdi-silverware-fork-knife"
+    "icon": "mealie"
   },
   "catalog": {
     "description": "Mealie is a recipe manager for your household. Paste the address of a recipe from any cooking website and Mealie keeps a clean copy, without the ads and life stories, with its photo, ingredients and steps. Plan the week's meals on a calendar, turn them into one shopping list, and share it all with the people you cook for.",

@@ -2,7 +2,7 @@
   "manifestVersion": 1,
   "id": "trilium",
   "name": "Trilium Notes",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "appVersion": "0.108.0",
   "minimumMosVersion": "0.24.0",
   "summary": "A personal knowledge base: organise notes in a tree as deep as you like, with tables, checklists, links between notes and full-text search.",
@@ -61,7 +61,7 @@
     "group": "Office",
     "name": "Trilium Notes",
     "description": "Your knowledge base",
-    "icon": "mdi-file-tree"
+    "icon": "triliumnext"
   },
   "catalog": {
     "description": "Trilium Notes is a place for everything you want to know again later: how the house works, trip plans, project notes, reading notes, a journal. Notes live in a tree you can nest as deeply as you like, and one note can sit in several places. Write with headings, tables, checklists, code and images, link notes to each other, and find anything with full-text search. It is made for one person and is quick even with tens of thousands of notes.",

@@ -2,7 +2,7 @@
   "manifestVersion": 1,
   "id": "bookstack",
   "name": "BookStack",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "appVersion": "26.09.3",
   "minimumMosVersion": "0.24.0",
   "summary": "A wiki for your household, club or team, organised like a library: shelves, books, chapters and pages.",
@@ -136,7 +136,7 @@
     "group": "Office",
     "name": "BookStack",
     "description": "Wiki and documentation",
-    "icon": "mdi-bookshelf"
+    "icon": "bookstack"
   },
   "catalog": {
     "description": "BookStack is a simple, friendly wiki. Knowledge is organised like a library: shelves hold books, books hold chapters and pages. Write with a visual editor or Markdown, add images, tables and code, find anything with full-text search, and see every page's revision history. Invite family members or colleagues and decide who can read or edit each shelf, book or page.",
