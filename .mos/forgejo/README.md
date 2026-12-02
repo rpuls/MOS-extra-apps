@@ -4,24 +4,25 @@ Installs Forgejo on [My Own Suite](https://myownsuite.org) as an external app, f
 
 ## Service
 
-One service, `forgejo`, built from the upstream **rootless** image pinned by digest: the Forgejo server on port 3000 as uid 1000, with SQLite. SSH is off (`DISABLE_SSH`), because MOS routes HTTP only; Git works over HTTPS. `entrypoint.sh` turns the MOS email relay into Forgejo's mailer settings, then hands over to the image's own entrypoint, which writes every `FORGEJO__section__KEY` variable into `app.ini` on each start.
+One service, `forgejo`, built from the upstream **rootless** image pinned by digest: the Forgejo server on port 3000 as uid 1000, with SQLite. SSH is off, because MOS routes HTTP only; Git works over HTTPS. Forgejo is configured with mixed-case `FORGEJO__section__KEY` variables, which a MOS manifest cannot name (env keys are upper case), so the manifest passes `MOS_*` variables and `entrypoint.sh` sets the Forgejo ones before handing over to the image's own entrypoint. That entrypoint writes them into `app.ini` on every start, so editing these settings in `app.ini` by hand does not stick.
 
 ## Environment
 
-| Variable | Value |
-| --- | --- |
-| `FORGEJO__security__INSTALL_LOCK` | `true`: no web installer; the image generates its secret keys into `app.ini` on first start |
-| `FORGEJO__server__ROOT_URL`, `FORGEJO__server__DOMAIN` | The app's public address |
-| `FORGEJO__server__DISABLE_SSH` | `true` |
-| `FORGEJO__server__OFFLINE_MODE` | `true`: no fonts or scripts from CDNs |
-| `FORGEJO__picture__DISABLE_GRAVATAR` | `true` |
-| `FORGEJO__cron.update_checker__ENABLED` | `false` |
-| `FORGEJO__service__DISABLE_REGISTRATION` | `true`: the owner adds people |
-| `FORGEJO__service__REQUIRE_SIGNIN_VIEW` | `true`: nothing is visible without signing in |
-| `FORGEJO__mailer__SMTP_ADDR`, `…SMTP_PORT`, `…USER`, `…PASSWD`, `…FROM` | The MOS email relay. When none is set, `entrypoint.sh` clears them and sets `FORGEJO__mailer__ENABLED=false` |
-| `MOS_SMTP_SECURITY` | `entrypoint.sh` maps it to `FORGEJO__mailer__PROTOCOL`: `smtps`, `smtp+starttls` or `smtp` |
+From the manifest: `MOS_ROOT_URL` and `MOS_DOMAIN` (the app's public address) and `MOS_SMTP_HOST`, `…PORT`, `…USERNAME`, `…PASSWORD`, `…FROM`, `…SECURITY` (the MOS email relay).
 
-These are rewritten into `app.ini` on every start, so changing one of them in `app.ini` by hand does not stick.
+Set by `entrypoint.sh`:
+
+| Forgejo setting | Value |
+| --- | --- |
+| `security.INSTALL_LOCK` | `true`: no web installer; the image generates its secret keys into `app.ini` on first start |
+| `server.ROOT_URL`, `server.DOMAIN` | From `MOS_ROOT_URL`, `MOS_DOMAIN` |
+| `server.DISABLE_SSH` | `true` |
+| `server.OFFLINE_MODE` | `true`: no fonts or scripts from CDNs |
+| `picture.DISABLE_GRAVATAR` | `true` |
+| `cron.update_checker.ENABLED` | `false` (passed with `env`, as a shell cannot export a name containing a dot) |
+| `service.DISABLE_REGISTRATION` | `true`: the owner adds people |
+| `service.REQUIRE_SIGNIN_VIEW` | `true`: nothing is visible without signing in |
+| `mailer.*` | From the relay when one is set, with `PROTOCOL` `smtps`, `smtp+starttls` or `smtp`; otherwise `mailer.ENABLED=false`. `MOS_SMTP_PASSWORD` is unset before Forgejo starts |
 
 ## Volume
 
