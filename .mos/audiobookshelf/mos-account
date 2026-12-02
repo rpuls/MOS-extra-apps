@@ -1,0 +1,72 @@
+#!/usr/bin/env node
+// MOS account command: one JSON line {username, email, password} on stdin. Creates Audiobookshelf's root user through
+// its own first-run endpoint on loopback, then an Audiobooks and a Podcasts library on the package's two volumes.
+const base = `http://127.0.0.1:${process.env.PORT || 80}`;
+
+function answer(fields) {
+  console.log(JSON.stringify(fields));
+  process.exit('result' in fields ? 0 : 1);
+}
+
+async function call(method, path, body, token) {
+  const res = await fetch(`${base}${path}`, {
+    method,
+    headers: { 'content-type': 'application/json', ...(token ? { authorization: `Bearer ${token}` } : {}) },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+  const text = await res.text();
+  return { ok: res.ok, status: res.status, json: text.startsWith('{') || text.startsWith('[') ? JSON.parse(text) : null };
+}
+
+async function signIn(username, password) {
+  const res = await call('POST', '/login', { username, password });
+  return res.ok ? (res.json?.user?.accessToken || res.json?.user?.token) : null;
+}
+
+const LIBRARIES = [
+  { name: 'Audiobooks', mediaType: 'book', icon: 'audiobookshelf', folder: '/audiobooks' },
+  { name: 'Podcasts', mediaType: 'podcast', icon: 'podcast', folder: '/podcasts' },
+];
+
+async function ensureLibraries(token) {
+  const listed = await call('GET', '/api/libraries', undefined, token);
+  const existing = listed.json?.libraries || [];
+  for (const library of LIBRARIES) {
+    if (existing.some((entry) => entry.folders?.some((folder) => folder.fullPath === library.folder))) continue;
+    const made = await call('POST', '/api/libraries', { name: library.name, mediaType: library.mediaType, icon: library.icon, folders: [{ fullPath: library.folder }] }, token);
+    if (!made.ok) answer({ error: 'failed', detail: `Audiobookshelf refused the ${library.name} library (${made.status})` });
+  }
+}
+
+let input = '';
+process.stdin.on('data', (chunk) => { input += chunk; });
+process.stdin.on('end', async () => {
+  let account;
+  try {
+    account = JSON.parse(input.split('\n')[0]);
+  } catch {
+    answer({ error: 'failed', detail: 'input is not JSON' });
+  }
+  const username = String(account.username || '').trim();
+  const password = String(account.password || '');
+  if (!/^[A-Za-z0-9@._-]{1,64}$/.test(username)) answer({ error: 'username-rejected', detail: 'Use letters, digits and @._- for the Audiobookshelf username' });
+
+  let status;
+  try {
+    status = await call('GET', '/status');
+  } catch (error) {
+    answer({ error: 'not-ready', detail: `Audiobookshelf is not answering yet (${error.cause?.code || error.name})` });
+  }
+  if (!status.ok) answer({ error: 'not-ready', detail: `Audiobookshelf answered ${status.status}` });
+
+  const created = !status.json.isInit;
+  if (created) {
+    const init = await call('POST', '/init', { newRoot: { username, password } });
+    if (!init.ok) answer({ error: 'failed', detail: `Audiobookshelf refused to create the first user (${init.status})` });
+  }
+  // Audiobookshelf has no way to set the root password from outside, so a later run only confirms it (reset: false).
+  const token = await signIn(username, password);
+  if (!token) answer({ error: created ? 'failed' : 'password-rejected', detail: 'Audiobookshelf did not accept that username and password' });
+  await ensureLibraries(token);
+  answer({ result: created ? 'created' : 'updated' });
+});
