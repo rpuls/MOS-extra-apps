@@ -1,0 +1,11 @@
+#!/bin/sh
+# Maps MOS's scheme and mail-relay security onto Leantime's settings, then runs the image's own start script.
+# Leantime's SMTP_SECURE follows PHPMailer: "tls" means STARTTLS and "ssl" means TLS from the first byte.
+[ "$MOS_APP_SCHEME" = "https" ] && export LEAN_SESSION_SECURE=true || export LEAN_SESSION_SECURE=false
+case "$MOS_SMTP_SECURITY" in
+  tls) export LEAN_EMAIL_SMTP_SECURE=ssl LEAN_EMAIL_SMTP_AUTO_TLS=false ;;
+  starttls) export LEAN_EMAIL_SMTP_SECURE=tls LEAN_EMAIL_SMTP_AUTO_TLS=true ;;
+  *) export LEAN_EMAIL_SMTP_SECURE= LEAN_EMAIL_SMTP_AUTO_TLS=false ;;
+esac
+[ -n "$LEAN_EMAIL_SMTP_USERNAME" ] && export LEAN_EMAIL_SMTP_AUTH=true || export LEAN_EMAIL_SMTP_AUTH=false
+exec /start.sh "$@"
