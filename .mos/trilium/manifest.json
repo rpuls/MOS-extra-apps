@@ -33,7 +33,7 @@
         "dockerfile": "Dockerfile",
         "internalPort": 8080,
         "env": {
-          "TRILIUM_NETWORK_TRUSTEDREVERSEPROXY": "true"
+          "TRILIUM_NETWORK_TRUSTEDREVERSEPROXY": "uniquelocal"
         },
         "volumes": [
           "data:/home/node/trilium-data"

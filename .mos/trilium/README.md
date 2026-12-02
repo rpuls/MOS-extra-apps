@@ -10,7 +10,7 @@ One service, `trilium`, built from the upstream image pinned by digest: the Tril
 
 | Variable | Value |
 | --- | --- |
-| `TRILIUM_NETWORK_TRUSTEDREVERSEPROXY` | `true`: trust the MOS proxy's forwarded headers, so sign-in rate limiting sees the real client address |
+| `TRILIUM_NETWORK_TRUSTEDREVERSEPROXY` | `uniquelocal` (the private address ranges, where the MOS proxy sits): trust the MOS proxy's forwarded headers, so sign-in rate limiting sees the real client address |
 
 The image's own `TRILIUM_DATA_DIR` (`/home/node/trilium-data`) is used unchanged.
 
