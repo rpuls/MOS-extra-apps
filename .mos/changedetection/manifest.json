@@ -1,0 +1,157 @@
+{
+  "manifestVersion": 1,
+  "id": "changedetection",
+  "name": "changedetection.io",
+  "version": "1.0.1",
+  "appVersion": "0.71.1",
+  "minimumMosVersion": "0.24.0",
+  "summary": "Get told when a web page changes: a price drops, tickets go on sale, opening hours or a timetable are updated.",
+  "category": "tools",
+  "architectures": [
+    "amd64",
+    "arm64"
+  ],
+  "icon": "icon.png",
+  "packageFiles": [
+    "screenshots/watches.png",
+    "screenshots/price.png",
+    "screenshots/tickets.png",
+    "mos-account",
+    "vendor-cdn-scripts.py"
+  ],
+  "account": {
+    "service": "changedetection",
+    "command": [
+      "/usr/local/bin/mos-account"
+    ],
+    "password": {
+      "minLength": 8
+    }
+  },
+  "resources": {
+    "services": {
+      "changedetection": {
+        "dockerfile": "Dockerfile",
+        "internalPort": 5000,
+        "env": {
+          "BASE_URL": "${app.scheme}://${app.host}",
+          "DISABLE_VERSION_CHECK": "true",
+          "LLM_MODEL": "openai/${ai.model}",
+          "LLM_API_BASE": "${ai.baseUrl}",
+          "LLM_API_KEY": "${ai.apiKey}"
+        },
+        "volumes": [
+          "datastore:/datastore"
+        ],
+        "requires": {
+          "cpuCores": 0.05,
+          "memoryMb": 150,
+          "cpuPeakCores": 0.5,
+          "memoryPeakMb": 400
+        }
+      }
+    }
+  },
+  "routes": [
+    {
+      "host": "changedetection",
+      "service": "changedetection"
+    }
+  ],
+  "health": {
+    "type": "http",
+    "url": "http://changedetection:5000/login"
+  },
+  "homepage": {
+    "group": "Tools",
+    "name": "changedetection.io",
+    "description": "Alerts when web pages change",
+    "icon": "mdi-eye-refresh-outline"
+  },
+  "catalog": {
+    "description": "changedetection.io keeps an eye on web pages for you. Give it the address of a product, a timetable, a tickets page or a notice board, and it checks on a schedule and tells you what changed, with the old and new text side by side. Watch just one part of a page, ignore the noise, and get alerts by email or in the chat apps you already use.",
+    "aiFeatures": "Summarises what changed on a page in a sentence, and can judge whether a change is one you care about.",
+    "replaces": [
+      "Visualping",
+      "Distill.io",
+      "Google Alerts"
+    ],
+    "screenshots": [
+      {
+        "src": "screenshots/watches.png",
+        "alt": "The list of watched pages: an espresso machine's price, garden centre opening hours, festival tickets, release notes and a ferry timetable, grouped by tags",
+        "caption": "Every page you are waiting on, in one list"
+      },
+      {
+        "src": "screenshots/price.png",
+        "alt": "The change on a product page: the old price of 399 pounds in red and the new price of 349 pounds with a winter sale in green",
+        "caption": "See exactly what changed"
+      },
+      {
+        "src": "screenshots/tickets.png",
+        "alt": "The change on a festival page: weekend tickets went from sold out to available",
+        "caption": "Know the moment tickets go on sale"
+      }
+    ],
+    "tags": [
+      "monitoring",
+      "alerts",
+      "price tracking",
+      "web pages"
+    ],
+    "features": [
+      {
+        "title": "Watch any page",
+        "body": "Prices, stock, timetables, notices, release notes: checked on the schedule you choose, with every version kept."
+      },
+      {
+        "title": "Only the part you care about",
+        "body": "Pick a part of the page by CSS or text filters, and ignore lines that change every time."
+      },
+      {
+        "title": "Alerts where you are",
+        "body": "Email through your MOS email relay, or more than 80 services such as ntfy, Matrix, Telegram or a webhook."
+      }
+    ],
+    "resourceHint": {
+      "level": "low",
+      "label": "Low",
+      "description": "One Python web app keeping every version of each page in its volume."
+    },
+    "privacy": {
+      "summary": "changedetection.io visits the pages you ask it to watch, on the schedule you set. It contacts nothing else on its own.",
+      "notes": [
+        "This package turns off the daily version check, which would send changedetection.io an install ID and your number of watches.",
+        "This package starts with no watches: the examples a fresh install adds, which it would fetch at once, are left out.",
+        "Two scripts the comparison page would load from a public CDN are served from your server instead.",
+        "With AI switched on in MOS, the text of changes goes to the AI service you chose, to summarise them."
+      ]
+    },
+    "links": {
+      "website": "https://changedetection.io/",
+      "repository": "https://github.com/dgtlmoon/changedetection.io"
+    }
+  },
+  "onboarding": {
+    "title": "Using changedetection.io",
+    "summary": "Sign in with the password you chose during install. changedetection.io has one password and no username.",
+    "sections": [
+      {
+        "id": "getting-started",
+        "type": "steps",
+        "title": "Getting started",
+        "steps": [
+          "Open changedetection.io from your MOS dashboard and sign in with your password.",
+          "Paste the address of a page into Web page URL and click Watch.",
+          "Open the page's Edit screen to choose how often it is checked, filter to one part of the page, and set where alerts go.",
+          "Pages that build their content with JavaScript need a browser fetcher, which this package does not include; plain pages work as they are."
+        ]
+      }
+    ]
+  },
+  "update": {
+    "backupRequired": false,
+    "downtime": "brief",
+    "rollback": "not-guaranteed"
+  }
+}
