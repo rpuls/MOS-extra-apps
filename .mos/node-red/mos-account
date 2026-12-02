@@ -1,0 +1,41 @@
+#!/usr/local/bin/node
+// MOS account command: reads {username, email, password} as one JSON line on stdin and
+// stores the editor admin as a bcrypt hash, which mos-settings.js reads at each sign-in.
+const fs = require('fs');
+const bcrypt = require('/usr/src/node-red/node_modules/bcryptjs');
+
+const ADMIN_FILE = '/data/mos-admin.json';
+const USERNAME = /^[A-Za-z0-9._@+-]{1,64}$/;
+
+function answer(result) {
+  process.stdout.write(`${JSON.stringify(result)}\n`);
+  process.exit(0);
+}
+
+let input = '';
+process.stdin.setEncoding('utf8');
+process.stdin.on('data', (chunk) => { input += chunk; });
+process.stdin.on('end', () => {
+  let request;
+  try {
+    request = JSON.parse(input.split('\n')[0]);
+  } catch {
+    answer({ error: 'failed' });
+  }
+  const { username, password } = request || {};
+  if (typeof username !== 'string' || !USERNAME.test(username)) answer({ error: 'username-rejected' });
+  if (typeof password !== 'string' || Buffer.byteLength(password) > 72) {
+    answer({ error: 'password-rejected' });
+  }
+
+  const existed = fs.existsSync(ADMIN_FILE);
+  const record = JSON.stringify({ username, hash: bcrypt.hashSync(password, 10) });
+  const staging = `${ADMIN_FILE}.${process.pid}`;
+  try {
+    fs.writeFileSync(staging, record, { mode: 0o600 });
+    fs.renameSync(staging, ADMIN_FILE);
+  } catch {
+    answer({ error: 'failed' });
+  }
+  answer({ result: existed ? 'updated' : 'created' });
+});
