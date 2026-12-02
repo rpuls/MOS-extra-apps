@@ -1,0 +1,13 @@
+# Penpot's backend, pinned by its multi-architecture index digest (2.19.5, linux/amd64 and linux/arm64).
+FROM penpotapp/backend@sha256:6bb018a295812ed1a7f0b996079187a72c314feeab1aa7ea65b5b0dc35aad341
+
+USER root
+COPY mos-backend /usr/local/bin/mos-backend
+COPY mos-assets-server.py /usr/local/lib/mos-assets-server.py
+COPY mos-account /usr/local/bin/mos-account
+RUN sed -i 's/\r$//' /usr/local/bin/mos-backend /usr/local/lib/mos-assets-server.py /usr/local/bin/mos-account \
+    && chmod 0755 /usr/local/bin/mos-backend /usr/local/bin/mos-account \
+    && chmod 0644 /usr/local/lib/mos-assets-server.py
+USER penpot
+
+CMD ["/usr/local/bin/mos-backend"]

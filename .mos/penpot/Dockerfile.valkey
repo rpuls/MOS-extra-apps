@@ -1,0 +1,4 @@
+# Valkey 8.1 for Penpot's cache and message bus, pinned by its multi-architecture index digest.
+FROM valkey/valkey@sha256:5032c4dd7abe08d6fd9382054608183e2bf1f7e3895ef619b8784698454325f7
+
+CMD ["valkey-server", "--save", "", "--appendonly", "no", "--maxmemory", "128mb", "--maxmemory-policy", "volatile-lfu"]

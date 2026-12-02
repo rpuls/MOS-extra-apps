@@ -1,0 +1,58 @@
+#!/usr/bin/env python3
+# MOS account command: reads {username, email, password} as one JSON line on stdin and creates or updates
+# that Penpot profile through the backend's local PREPL socket, the same calls manage.py makes.
+import json
+import re
+import socket
+import sys
+
+EMAIL = re.compile(r'^[^@\s]+@[^@\s]+\.[^@\s]+$')
+
+
+def answer(result):
+    print(json.dumps(result), flush=True)
+    sys.exit(0)
+
+
+def prepl(cmd, params):
+    with socket.create_connection(('localhost', 6063), timeout=60) as conn:
+        stream = conn.makefile(mode='rw')
+        stream.write(json.dumps({'cmd': cmd, 'params': params}) + '\n')
+        stream.flush()
+        while True:
+            reply = json.loads(stream.readline())
+            if reply.get('tag') == 'ret':
+                if reply.get('err'):
+                    raise RuntimeError(reply['err'])
+                return reply.get('val')
+
+
+try:
+    request = json.loads(sys.stdin.readline())
+except ValueError:
+    answer({'error': 'failed'})
+
+email = request.get('username') if isinstance(request, dict) else None
+password = request.get('password') if isinstance(request, dict) else None
+if not isinstance(email, str) or not EMAIL.match(email):
+    answer({'error': 'username-rejected'})
+if not isinstance(password, str) or len(password) < 8:
+    answer({'error': 'password-rejected'})
+
+try:
+    found = prepl('search-profile', {'email': email})
+except OSError:
+    answer({'error': 'not-ready'})
+except (RuntimeError, ValueError):
+    answer({'error': 'failed'})
+
+try:
+    if found:
+        prepl('update-profile', {'email': email, 'fullname': found[0].get('fullname') or 'Owner',
+                                 'password': password, 'isActive': True})
+        answer({'result': 'updated'})
+    fullname = email.split('@')[0].capitalize()
+    prepl('create-profile', {'fullname': fullname, 'email': email, 'password': password})
+    answer({'result': 'created'})
+except (OSError, RuntimeError, ValueError):
+    answer({'error': 'failed'})
