@@ -1,0 +1,178 @@
+{
+  "manifestVersion": 1,
+  "id": "docuseal",
+  "name": "DocuSeal",
+  "version": "1.0.0",
+  "appVersion": "3.4.1",
+  "minimumMosVersion": "0.24.0",
+  "summary": "Send PDFs to be filled in and signed online, and keep the signed copies on your own server.",
+  "category": "office",
+  "architectures": [
+    "amd64",
+    "arm64"
+  ],
+  "icon": "icon.png",
+  "packageFiles": [
+    "mos-start",
+    "mos-account",
+    "mos-account.rb",
+    "screenshots/builder.png",
+    "screenshots/submissions.png",
+    "screenshots/templates.png"
+  ],
+  "setup": {
+    "fields": [
+      {
+        "id": "adminEmail",
+        "type": "text",
+        "label": "DocuSeal sign-in email",
+        "required": true,
+        "default": "${owner.email}"
+      }
+    ]
+  },
+  "account": {
+    "service": "docuseal",
+    "command": [
+      "/usr/local/bin/mos-account"
+    ],
+    "username": {
+      "field": "adminEmail",
+      "pattern": "[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}"
+    },
+    "password": {
+      "minLength": 6,
+      "maxBytes": 72
+    }
+  },
+  "resources": {
+    "services": {
+      "docuseal": {
+        "dockerfile": "Dockerfile",
+        "internalPort": 3000,
+        "env": {
+          "MOS_APP_SCHEME": "${app.scheme}",
+          "MOS_PUBLIC_URL": "${app.publicUrl}",
+          "SMTP_ADDRESS": "${smtp.host}",
+          "SMTP_PORT": "${smtp.port}",
+          "SMTP_USERNAME": "${smtp.username}",
+          "SMTP_PASSWORD": "${smtp.password}",
+          "SMTP_FROM": "${smtp.fromAddress}",
+          "MOS_SMTP_SECURITY": "${smtp.security}",
+          "MOS_SMTP_ALLOW_INVALID_CERT": "${smtp.allowInvalidCert}"
+        },
+        "volumes": [
+          "data:/data/docuseal"
+        ],
+        "requires": {
+          "cpuCores": 0.05,
+          "memoryMb": 250,
+          "cpuPeakCores": 1,
+          "memoryPeakMb": 600
+        }
+      }
+    }
+  },
+  "routes": [
+    {
+      "host": "docuseal",
+      "service": "docuseal"
+    }
+  ],
+  "health": {
+    "type": "http",
+    "url": "http://docuseal:3000/up"
+  },
+  "homepage": {
+    "group": "Office",
+    "name": "DocuSeal",
+    "description": "Documents to fill in and sign",
+    "icon": "mdi-draw-pen"
+  },
+  "catalog": {
+    "description": "DocuSeal turns a PDF into a form people can fill in and sign in their browser or on their phone. Upload a membership form, an agreement or a consent letter, let DocuSeal find the blanks or place fields yourself, then send a link to each person who needs to sign. You see who has signed, and the completed PDFs, with an audit trail, stay on your server.",
+    "replaces": [
+      "DocuSign",
+      "Adobe Acrobat Sign",
+      "Dropbox Sign"
+    ],
+    "screenshots": [
+      {
+        "src": "screenshots/builder.png",
+        "alt": "The DocuSeal form builder on a club membership form, with fields placed over the name, date of birth, emergency contact, phone, signature and date lines",
+        "caption": "Turn any PDF into a form to fill in and sign"
+      },
+      {
+        "src": "screenshots/submissions.png",
+        "alt": "The club membership form with three members awaiting signature, each with a link to copy",
+        "caption": "See who still has to sign"
+      },
+      {
+        "src": "screenshots/templates.png",
+        "alt": "Three document templates: a school trip photo consent, an allotment plot agreement and a club membership form",
+        "caption": "Keep reusable templates for the forms you send often"
+      }
+    ],
+    "tags": [
+      "e-signature",
+      "pdf",
+      "forms",
+      "documents"
+    ],
+    "features": [
+      {
+        "title": "Fill in and sign",
+        "body": "Signers type, draw or upload a signature in any browser, with no account needed."
+      },
+      {
+        "title": "Finds the fields for you",
+        "body": "A model that runs on your own server suggests where the blanks are in an uploaded PDF."
+      },
+      {
+        "title": "Signed copies stay with you",
+        "body": "Completed PDFs carry a digital signature and an audit log, stored on your server."
+      }
+    ],
+    "resourceHint": {
+      "level": "low",
+      "label": "Low",
+      "description": "One Ruby on Rails service with SQLite."
+    },
+    "privacy": {
+      "summary": "DocuSeal stores templates, signatures and signed PDFs on your server; field detection runs locally.",
+      "notes": [
+        "Signing links are public by design: anyone with a link can open and sign that document.",
+        "Without a MOS mail relay DocuSeal cannot email signers; copy each signing link and send it yourself.",
+        "Some features, such as the API for creating templates, belong to DocuSeal's paid Pro edition and are not included."
+      ]
+    },
+    "links": {
+      "website": "https://www.docuseal.com/",
+      "documentation": "https://www.docuseal.com/docs",
+      "repository": "https://github.com/docusealco/docuseal"
+    }
+  },
+  "onboarding": {
+    "title": "Using DocuSeal",
+    "summary": "Sign in with the email and password you chose during install, upload a PDF, place the fields, and send it for signing.",
+    "sections": [
+      {
+        "id": "getting-started",
+        "type": "steps",
+        "title": "Getting started",
+        "steps": [
+          "Open DocuSeal from your MOS dashboard and sign in with your email address.",
+          "Click Upload and choose a PDF or Word document.",
+          "Click Autodetect fields, or drag text, signature and date fields onto the page, then Save.",
+          "Click Send, add each signer's name and email, and send or copy their signing link.",
+          "Completed documents appear under the template with a signed PDF and an audit log."
+        ]
+      }
+    ]
+  },
+  "update": {
+    "backupRequired": true,
+    "downtime": "brief",
+    "rollback": "not-guaranteed"
+  }
+}

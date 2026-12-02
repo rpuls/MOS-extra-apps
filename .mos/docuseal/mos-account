@@ -1,0 +1,4 @@
+#!/bin/sh
+# MOS account command: runs mos-account.rb inside the Rails app, with the request on stdin.
+cd /app || exit 1
+exec /app/bin/rails runner /usr/local/lib/mos-account.rb 2>/dev/null
