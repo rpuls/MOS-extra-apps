@@ -1,0 +1,47 @@
+#!/bin/sh
+# MOS account command: one JSON line {username, email, password} on stdin. ntfy's own `user add` and `user change-pass`
+# read the password twice from stdin when it is not a terminal, so it is decoded here and piped to them, never an argument.
+IFS= read -r account
+
+answer() {
+  printf '%s\n' "$1"
+  case "$1" in *'"result"'*) exit 0 ;; *) exit 1 ;; esac
+}
+
+username=$(printf '%s\n' "$account" | sed -n 's/.*"username":"\([A-Za-z0-9._@+-]*\)".*/\1/p')
+[ -n "$username" ] || answer '{"error":"username-rejected","detail":"ntfy usernames are letters, digits and ._@+-"}'
+
+# The JSON string value of "password", still escaped, decoded by awk (\" \\ \/ and \uXXXX; control characters refused).
+password=$(printf '%s\n' "$account" | sed -n 's/.*"password":"\(\([^"\\]\|\\.\)*\)".*/\1/p' | awk '
+  function utf8(c) {
+    if (c < 128) return sprintf("%c", c)
+    if (c < 2048) return sprintf("%c%c", 192 + int(c / 64), 128 + c % 64)
+    return sprintf("%c%c%c", 224 + int(c / 4096), 128 + int(c / 64) % 64, 128 + c % 64)
+  }
+  {
+    out = ""
+    for (i = 1; i <= length($0); i++) {
+      ch = substr($0, i, 1)
+      if (ch != "\\") { out = out ch; continue }
+      nx = substr($0, ++i, 1)
+      if (nx == "\"" || nx == "\\" || nx == "/") out = out nx
+      else if (nx == "u") {
+        c = 0
+        for (k = 1; k <= 4; k++) c = c * 16 + index("0123456789abcdef", tolower(substr($0, i + k, 1))) - 1
+        out = out utf8(c); i += 4
+      }
+      else exit 1
+    }
+    printf "%s", out
+  }')
+[ "${#password}" -ge 8 ] || answer '{"error":"password-rejected","detail":"Use at least 8 characters, without control characters"}'
+
+if ntfy user list 2>&1 | grep -q "^user $username "; then
+  printf '%s\n%s\n' "$password" "$password" | ntfy user change-pass "$username" >/dev/null 2>&1 \
+    || answer '{"error":"failed","detail":"ntfy could not change the password"}'
+  ntfy user change-role "$username" admin >/dev/null 2>&1
+  answer '{"result":"updated"}'
+fi
+printf '%s\n%s\n' "$password" "$password" | ntfy user add --role=admin "$username" >/dev/null 2>&1 \
+  || answer '{"error":"not-ready","detail":"ntfy could not create the user yet"}'
+answer '{"result":"created"}'

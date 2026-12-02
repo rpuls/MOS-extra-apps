@@ -1,0 +1,179 @@
+{
+  "manifestVersion": 1,
+  "id": "ntfy",
+  "name": "ntfy",
+  "version": "1.0.0",
+  "appVersion": "2.38.3",
+  "minimumMosVersion": "0.24.0",
+  "summary": "Your own push notifications: send a message to your phone or browser from any script, app or smart device with one web request.",
+  "category": "tools",
+  "architectures": [
+    "amd64",
+    "arm64"
+  ],
+  "icon": "icon.svg",
+  "packageFiles": [
+    "screenshots/all.png",
+    "screenshots/topic.png",
+    "mos-account"
+  ],
+  "setup": {
+    "fields": [
+      {
+        "id": "adminUsername",
+        "type": "text",
+        "label": "ntfy username",
+        "required": true,
+        "default": "owner"
+      }
+    ]
+  },
+  "account": {
+    "service": "ntfy",
+    "command": [
+      "/usr/local/bin/mos-account"
+    ],
+    "username": {
+      "field": "adminUsername",
+      "pattern": "[A-Za-z0-9._@+-]{1,64}"
+    },
+    "password": {
+      "maxBytes": 72
+    }
+  },
+  "resources": {
+    "services": {
+      "ntfy": {
+        "dockerfile": "Dockerfile",
+        "internalPort": 80,
+        "env": {
+          "NTFY_BASE_URL": "${app.scheme}://${app.host}",
+          "NTFY_BEHIND_PROXY": "true",
+          "NTFY_ENABLE_LOGIN": "true",
+          "NTFY_AUTH_FILE": "/var/lib/ntfy/user.db",
+          "NTFY_AUTH_DEFAULT_ACCESS": "deny-all",
+          "NTFY_CACHE_FILE": "/var/lib/ntfy/cache.db",
+          "NTFY_ATTACHMENT_CACHE_DIR": "/var/lib/ntfy/attachments"
+        },
+        "volumes": [
+          "data:/var/lib/ntfy"
+        ],
+        "requires": {
+          "cpuCores": 0.02,
+          "memoryMb": 40,
+          "cpuPeakCores": 0.25,
+          "memoryPeakMb": 120
+        }
+      }
+    }
+  },
+  "routes": [
+    {
+      "host": "ntfy",
+      "service": "ntfy"
+    }
+  ],
+  "health": {
+    "type": "http",
+    "url": "http://ntfy:80/v1/health"
+  },
+  "homepage": {
+    "group": "Tools",
+    "name": "ntfy",
+    "description": "Push notifications to your phone",
+    "icon": "mdi-bell-ring-outline"
+  },
+  "catalog": {
+    "description": "ntfy (pronounced notify) lets anything you run tell you when something happens. A backup script, a smart doorbell, a price alert or another app on your server sends one web request to a topic, and the message pops up on your phone through the ntfy Android app or in your browser. Messages can carry a title, priority, tags, links and attachments.",
+    "replaces": [
+      "Pushover",
+      "Pushbullet",
+      "IFTTT notifications"
+    ],
+    "screenshots": [
+      {
+        "src": "screenshots/all.png",
+        "alt": "The ntfy web app showing notifications from four topics: a parcel delivered, updates installed, festival tickets on sale and a passed restore test",
+        "caption": "Every alert from your scripts and devices in one place"
+      },
+      {
+        "src": "screenshots/topic.png",
+        "alt": "The price-alerts topic with two high-priority messages: festival tickets on sale and an espresso machine price drop",
+        "caption": "Topics for each kind of alert, with priorities and tags"
+      }
+    ],
+    "tags": [
+      "notifications",
+      "push",
+      "alerts",
+      "automation"
+    ],
+    "features": [
+      {
+        "title": "One request to notify",
+        "body": "Any script or device that can make a web request can send a notification; many apps support ntfy out of the box."
+      },
+      {
+        "title": "Private by default here",
+        "body": "Nobody can read or send without an account, and you decide who may use which topic."
+      },
+      {
+        "title": "Phone and browser",
+        "body": "The ntfy Android app receives messages instantly from your own server; the web app shows them in any browser."
+      }
+    ],
+    "resourceHint": {
+      "level": "low",
+      "label": "Low",
+      "description": "One small Go server with SQLite."
+    },
+    "privacy": {
+      "summary": "ntfy runs entirely on your server: messages go from whatever sends them to your own ntfy and on to your devices.",
+      "notes": [
+        "No telemetry or analytics.",
+        "Instant delivery on iPhone needs Apple's push service through the public ntfy.sh relay, which this package does not set up; the iPhone app can still check for messages when opened.",
+        "Messages and attachments are kept on your server for 12 hours, then deleted."
+      ]
+    },
+    "links": {
+      "website": "https://ntfy.sh/",
+      "documentation": "https://docs.ntfy.sh/",
+      "repository": "https://github.com/binwiederhier/ntfy"
+    }
+  },
+  "onboarding": {
+    "title": "Using ntfy",
+    "summary": "Sign in with the username and password you chose during install, subscribe to a topic, and send it a message.",
+    "sections": [
+      {
+        "id": "getting-started",
+        "type": "steps",
+        "title": "Getting started",
+        "steps": [
+          "Open ntfy from your MOS dashboard and sign in.",
+          "Click Subscribe to topic and pick a name, such as backups.",
+          "Send a test from any computer: curl -u yourname -d 'Hello' followed by this address and the topic name.",
+          "Install the ntfy Android app, add this server address under Settings, sign in, and subscribe to the same topic.",
+          "For scripts, create an access token under Account instead of using your password."
+        ]
+      },
+      {
+        "id": "server",
+        "type": "values",
+        "title": "For the phone app and scripts",
+        "values": [
+          {
+            "label": "Server address",
+            "value": "${app.publicUrl}",
+            "copy": true
+          }
+        ]
+      }
+    ]
+  },
+  "update": {
+    "backupRequired": false,
+    "downtime": "brief",
+    "rollback": "safe"
+  }
+}
