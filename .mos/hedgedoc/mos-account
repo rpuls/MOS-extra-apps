@@ -1,0 +1,4 @@
+#!/bin/sh
+# MOS account command: runs mos-account.js as the app user from the app folder, with the request on stdin.
+cd /hedgedoc || exit 1
+exec gosu hedgedoc node /usr/local/lib/mos-account.js
