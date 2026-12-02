@@ -1,0 +1,183 @@
+{
+  "manifestVersion": 1,
+  "id": "freshrss",
+  "name": "FreshRSS",
+  "version": "1.0.0",
+  "appVersion": "1.31.0",
+  "minimumMosVersion": "0.24.0",
+  "summary": "Follow the websites, blogs and news you care about in one calm reading list, with no algorithm deciding what you see.",
+  "category": "tools",
+  "architectures": [
+    "amd64",
+    "arm64"
+  ],
+  "icon": "icon.svg",
+  "packageFiles": [
+    "screenshots/reading.png",
+    "screenshots/article.png",
+    "screenshots/reader.png",
+    "mos-account",
+    "mos-account.php"
+  ],
+  "setup": {
+    "fields": [
+      {
+        "id": "adminUsername",
+        "type": "text",
+        "label": "FreshRSS username",
+        "required": true,
+        "default": "${owner.email}"
+      }
+    ]
+  },
+  "account": {
+    "service": "freshrss",
+    "command": [
+      "/usr/local/bin/mos-account"
+    ],
+    "username": {
+      "field": "adminUsername",
+      "pattern": "[0-9A-Za-z_][0-9A-Za-z_.@-]{0,38}"
+    }
+  },
+  "resources": {
+    "services": {
+      "freshrss": {
+        "dockerfile": "Dockerfile",
+        "internalPort": 80,
+        "env": {
+          "FRESHRSS_INSTALL": "--api-enabled --base-url ${app.publicUrl} --default-user ${config.adminUsername} --db-type sqlite --language en",
+          "CRON_MIN": "7,37",
+          "TZ": "UTC"
+        },
+        "volumes": [
+          "data:/var/www/FreshRSS/data"
+        ],
+        "requires": {
+          "cpuCores": 0.05,
+          "memoryMb": 80,
+          "cpuPeakCores": 0.5,
+          "memoryPeakMb": 250
+        }
+      }
+    }
+  },
+  "routes": [
+    {
+      "host": "freshrss",
+      "service": "freshrss"
+    }
+  ],
+  "health": {
+    "type": "http",
+    "url": "http://freshrss:80/i/"
+  },
+  "homepage": {
+    "group": "Tools",
+    "name": "FreshRSS",
+    "description": "News and blogs you follow",
+    "icon": "mdi-rss"
+  },
+  "catalog": {
+    "description": "FreshRSS gathers the latest posts from the websites, blogs, podcasts and news sources you subscribe to into one reading list, in the order they were published. It checks your feeds every half hour, keeps what you starred, and syncs with the phone and desktop RSS apps you already like.",
+    "replaces": [
+      "Feedly",
+      "Inoreader",
+      "NewsBlur"
+    ],
+    "screenshots": [
+      {
+        "src": "screenshots/reading.png",
+        "alt": "The FreshRSS reading list: unread articles from several blogs and news sites, with categories and unread counts in the sidebar",
+        "caption": "Every site you follow, in one reading list"
+      },
+      {
+        "src": "screenshots/article.png",
+        "alt": "One article opened in place, with its picture and full text",
+        "caption": "Read the whole article without leaving"
+      },
+      {
+        "src": "screenshots/reader.png",
+        "alt": "The reader view: one category's articles one after another, full width, starting with a post about making espresso at home",
+        "caption": "A calm reader view, one article after another"
+      }
+    ],
+    "tags": [
+      "rss",
+      "news",
+      "feeds",
+      "reader",
+      "podcasts"
+    ],
+    "features": [
+      {
+        "title": "No algorithm",
+        "body": "Posts arrive in the order they were published, from the sources you chose. Nothing is ranked, promoted or hidden."
+      },
+      {
+        "title": "Works with your apps",
+        "body": "Reeder, NetNewsWire, ReadYou, FeedMe and other apps that speak the Google Reader or Fever API can sync with it."
+      },
+      {
+        "title": "Filters and search",
+        "body": "Search everything you have read, and mark or hide posts automatically with your own filters."
+      }
+    ],
+    "resourceHint": {
+      "level": "low",
+      "label": "Low",
+      "description": "One small PHP web app with its own SQLite database."
+    },
+    "privacy": {
+      "summary": "FreshRSS fetches the feeds you subscribe to, every half hour. It contacts nothing else on its own.",
+      "notes": [
+        "No telemetry or analytics.",
+        "Images in articles load from the sites that published them when you read, as they would in any feed reader.",
+        "Feeds, articles and your read and starred state live in the app's volume on your server."
+      ]
+    },
+    "links": {
+      "website": "https://freshrss.org/",
+      "documentation": "https://freshrss.github.io/FreshRSS/",
+      "repository": "https://github.com/FreshRSS/FreshRSS"
+    }
+  },
+  "onboarding": {
+    "title": "Using FreshRSS",
+    "summary": "Sign in with the username and password you chose during install, then subscribe to your first feeds.",
+    "sections": [
+      {
+        "id": "getting-started",
+        "type": "steps",
+        "title": "Getting started",
+        "steps": [
+          "Open FreshRSS from your MOS dashboard and sign in.",
+          "Click Subscription management, then Add a feed, and paste the address of a website or its feed.",
+          "To use a phone or desktop app, set an API password under Profile in FreshRSS, then add this address in the app."
+        ]
+      },
+      {
+        "id": "apps",
+        "type": "values",
+        "title": "For RSS apps",
+        "values": [
+          {
+            "label": "Google Reader API address",
+            "value": "${app.publicUrl}api/greader.php",
+            "copy": true
+          },
+          {
+            "label": "Username",
+            "value": "${config.adminUsername}",
+            "copy": true
+          }
+        ]
+      }
+    ]
+  },
+  "update": {
+    "backupRequired": false,
+    "downtime": "brief",
+    "rollback": "not-guaranteed"
+  }
+}
