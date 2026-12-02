@@ -1,0 +1,6 @@
+# Karakeep's own headless Chrome image, which the crawler drives to read and screenshot pages,
+# pinned by its multi-architecture index digest (built from Karakeep commit 3cf1ab7, Chrome 158,
+# linux/amd64 and linux/arm64). The flags are the ones Karakeep's compose file passes.
+FROM ghcr.io/karakeep-app/karakeep-chrome@sha256:c3c6c4c0ec25cc0a843bbf3bc92f51f6c4ba0bbf2bbcbef97854fc83cf88196d
+
+CMD ["--disable-gpu", "--disable-dev-shm-usage", "--hide-scrollbars", "--disable-blink-features=AutomationControlled", "--window-size=1440,900"]
