@@ -221,6 +221,6 @@
   "update": {
     "backupRequired": true,
     "downtime": "brief",
-    "rollback": "restore"
+    "rollback": "not-guaranteed"
   }
 }
