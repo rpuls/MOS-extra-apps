@@ -6,7 +6,7 @@ Installs changedetection.io on [My Own Suite](https://myownsuite.org) as an exte
 
 One service, `changedetection`, built from the upstream image pinned by digest: the Python web app on port 5000, with its own plain HTTP fetcher. There is no headless-browser fetcher, so pages that only render with JavaScript are not supported.
 
-The Dockerfile also downloads `html2canvas` 1.4.1 and `piexifjs` 1.0.6, checks them against pinned SHA-256 sums, puts them among the app's static files, and points the comparison page at those copies instead of `cdn.jsdelivr.net`. The build fails if a checksum or the template line no longer matches.
+The Dockerfile also runs `vendor-cdn-scripts.py`, which downloads `html2canvas` 1.4.1 and `piexifjs` 1.0.6, checks them against pinned SHA-256 sums, puts them among the app's static files, and points the comparison page at those copies instead of `cdn.jsdelivr.net`. The build fails if a checksum or the template line no longer matches.
 
 ## Environment
 

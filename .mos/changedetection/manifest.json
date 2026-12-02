@@ -2,7 +2,7 @@
   "manifestVersion": 1,
   "id": "changedetection",
   "name": "changedetection.io",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "appVersion": "0.71.1",
   "minimumMosVersion": "0.24.0",
   "summary": "Get told when a web page changes: a price drops, tickets go on sale, opening hours or a timetable are updated.",
@@ -16,7 +16,8 @@
     "screenshots/watches.png",
     "screenshots/price.png",
     "screenshots/tickets.png",
-    "mos-account"
+    "mos-account",
+    "vendor-cdn-scripts.py"
   ],
   "account": {
     "service": "changedetection",
