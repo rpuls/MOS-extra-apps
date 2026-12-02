@@ -1,0 +1,15 @@
+#!/bin/sh
+# Maps MOS's scheme and mail relay onto DocuSeal's settings, then starts the server as the image does.
+# DocuSeal turns SMTP on whenever SMTP_ADDRESS is set, even to an empty string.
+[ "$MOS_APP_SCHEME" = "https" ] && export FORCE_SSL=true || unset FORCE_SSL
+if [ -z "$SMTP_ADDRESS" ]; then
+  unset SMTP_ADDRESS SMTP_PORT SMTP_USERNAME SMTP_PASSWORD SMTP_FROM
+else
+  case "$MOS_SMTP_SECURITY" in
+    tls) export SMTP_ENABLE_SSL=true SMTP_ENABLE_STARTTLS=false ;;
+    none) export SMTP_ENABLE_STARTTLS=false ;;
+  esac
+  [ "$MOS_SMTP_ALLOW_INVALID_CERT" = "true" ] && export SMTP_SSL_VERIFY=false
+  [ -n "$SMTP_PASSWORD" ] || unset SMTP_USERNAME SMTP_PASSWORD
+fi
+exec "$@"
