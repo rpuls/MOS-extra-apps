@@ -1,0 +1,183 @@
+{
+  "manifestVersion": 1,
+  "id": "audiobookshelf",
+  "name": "Audiobookshelf",
+  "version": "1.0.0",
+  "appVersion": "2.38.0",
+  "minimumMosVersion": "0.24.0",
+  "summary": "Your own audiobook and podcast server: listen on any device, and pick up exactly where you left off.",
+  "category": "media",
+  "architectures": [
+    "amd64",
+    "arm64"
+  ],
+  "icon": "icon.svg",
+  "packageFiles": [
+    "screenshots/home.png",
+    "screenshots/library.png",
+    "screenshots/book.png",
+    "mos-account"
+  ],
+  "setup": {
+    "fields": [
+      {
+        "id": "adminUsername",
+        "type": "text",
+        "label": "Audiobookshelf username",
+        "required": true,
+        "default": "${owner.email}"
+      }
+    ]
+  },
+  "account": {
+    "service": "audiobookshelf",
+    "command": [
+      "/usr/local/bin/mos-account"
+    ],
+    "username": {
+      "field": "adminUsername",
+      "pattern": "[A-Za-z0-9@._-]{1,64}"
+    },
+    "reset": false
+  },
+  "resources": {
+    "services": {
+      "audiobookshelf": {
+        "dockerfile": "Dockerfile",
+        "internalPort": 80,
+        "volumes": [
+          "config:/config",
+          "metadata:/metadata",
+          "audiobooks:/audiobooks",
+          "podcasts:/podcasts"
+        ],
+        "requires": {
+          "cpuCores": 0.05,
+          "memoryMb": 150,
+          "cpuPeakCores": 1,
+          "memoryPeakMb": 500
+        }
+      }
+    }
+  },
+  "routes": [
+    {
+      "host": "audiobookshelf",
+      "service": "audiobookshelf"
+    }
+  ],
+  "health": {
+    "type": "http",
+    "url": "http://audiobookshelf:80/healthcheck"
+  },
+  "homepage": {
+    "group": "Media",
+    "name": "Audiobookshelf",
+    "description": "Audiobooks and podcasts",
+    "icon": "mdi-headphones"
+  },
+  "catalog": {
+    "description": "Audiobookshelf is a home for your audiobooks and podcasts. Upload the audiobooks you own, or subscribe to podcasts and let it download new episodes, then listen in the browser or in the Audiobookshelf apps for Android and iOS. Your place in every book is saved on your server, so you can switch from phone to laptop mid-chapter.",
+    "replaces": [
+      "Audible",
+      "Apple Podcasts",
+      "Pocket Casts"
+    ],
+    "screenshots": [
+      {
+        "src": "screenshots/home.png",
+        "alt": "The Audiobookshelf home page: three books to continue listening, with progress bars, above a row of recently added books",
+        "caption": "Pick up where you left off"
+      },
+      {
+        "src": "screenshots/library.png",
+        "alt": "The audiobook library: a grid of twelve book covers with titles and authors",
+        "caption": "Your whole audiobook library"
+      },
+      {
+        "src": "screenshots/book.png",
+        "alt": "One audiobook opened, with its cover, series, narrator, length, listening progress and a Play button",
+        "caption": "Every book with its series, narrator and progress"
+      }
+    ],
+    "tags": [
+      "audiobooks",
+      "podcasts",
+      "listening",
+      "media"
+    ],
+    "features": [
+      {
+        "title": "Progress that follows you",
+        "body": "Your position, bookmarks and listening history sync across the web player and the phone apps."
+      },
+      {
+        "title": "Podcasts, downloaded for you",
+        "body": "Subscribe to a podcast's feed and new episodes are fetched to your server automatically."
+      },
+      {
+        "title": "A library that organises itself",
+        "body": "Series, authors, narrators and collections, with covers and descriptions you can look up or edit."
+      }
+    ],
+    "resourceHint": {
+      "level": "low",
+      "label": "Low",
+      "description": "One Node.js server with an SQLite database. Your books and episodes take the space."
+    },
+    "privacy": {
+      "summary": "Audiobookshelf fetches the podcast feeds you subscribe to and, when you ask it to match a book, looks it up in public book catalogues.",
+      "notes": [
+        "No telemetry or analytics.",
+        "While it is open, the web app asks GitHub for the latest Audiobookshelf release, at most every five minutes, from your browser. There is no setting to turn this off.",
+        "Searching for a podcast asks the iTunes podcast directory; matching a book asks the catalogue you pick, such as Google Books, Open Library or Audible.",
+        "Books, episodes and listening progress live in the app's volumes on your server."
+      ]
+    },
+    "links": {
+      "website": "https://www.audiobookshelf.org/",
+      "documentation": "https://www.audiobookshelf.org/docs",
+      "repository": "https://github.com/advplyr/audiobookshelf"
+    }
+  },
+  "onboarding": {
+    "title": "Using Audiobookshelf",
+    "summary": "Sign in with the username and password you chose during install. Two libraries are ready: Audiobooks and Podcasts.",
+    "sections": [
+      {
+        "id": "getting-started",
+        "type": "steps",
+        "title": "Getting started",
+        "steps": [
+          "Open Audiobookshelf from your MOS dashboard and sign in.",
+          "Click the upload icon at the top to add an audiobook you own: one folder per book, with its audio files and, if you have it, a cover.",
+          "Switch to the Podcasts library and search for a podcast to subscribe to; new episodes download automatically.",
+          "Install the Audiobookshelf app on your phone and sign in with this address to listen on the go.",
+          "To change your password later, use Settings → Users inside Audiobookshelf."
+        ]
+      },
+      {
+        "id": "apps",
+        "type": "values",
+        "title": "For the phone apps",
+        "values": [
+          {
+            "label": "Server address",
+            "value": "${app.publicUrl}",
+            "copy": true
+          },
+          {
+            "label": "Username",
+            "value": "${config.adminUsername}",
+            "copy": true
+          }
+        ]
+      }
+    ]
+  },
+  "update": {
+    "backupRequired": false,
+    "downtime": "brief",
+    "rollback": "not-guaranteed"
+  }
+}
