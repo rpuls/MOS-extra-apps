@@ -1,0 +1,195 @@
+{
+  "manifestVersion": 1,
+  "id": "forgejo",
+  "name": "Forgejo",
+  "version": "1.0.0",
+  "appVersion": "17.0.2",
+  "minimumMosVersion": "0.24.0",
+  "summary": "Your own Git hosting: repositories, issues, pull requests and a wiki for your code and documents, on your server.",
+  "category": "tools",
+  "architectures": [
+    "amd64",
+    "arm64"
+  ],
+  "icon": "icon.svg",
+  "packageFiles": [
+    "screenshots/dashboard.png",
+    "screenshots/repository.png",
+    "screenshots/issues.png",
+    "mos-account"
+  ],
+  "setup": {
+    "fields": [
+      {
+        "id": "adminUsername",
+        "type": "text",
+        "label": "Forgejo username",
+        "required": true,
+        "default": "owner"
+      }
+    ]
+  },
+  "account": {
+    "service": "forgejo",
+    "command": [
+      "/usr/local/bin/mos-account"
+    ],
+    "username": {
+      "field": "adminUsername",
+      "pattern": "[A-Za-z0-9][A-Za-z0-9._-]{0,38}"
+    },
+    "password": {
+      "minLength": 8,
+      "maxBytes": 72
+    }
+  },
+  "resources": {
+    "services": {
+      "forgejo": {
+        "dockerfile": "Dockerfile",
+        "internalPort": 3000,
+        "env": {
+          "FORGEJO__security__INSTALL_LOCK": "true",
+          "FORGEJO__server__ROOT_URL": "${app.publicUrl}",
+          "FORGEJO__server__DOMAIN": "${app.host}",
+          "FORGEJO__server__DISABLE_SSH": "true",
+          "FORGEJO__server__OFFLINE_MODE": "true",
+          "FORGEJO__service__DISABLE_REGISTRATION": "true",
+          "FORGEJO__service__REQUIRE_SIGNIN_VIEW": "true",
+          "FORGEJO__picture__DISABLE_GRAVATAR": "true",
+          "FORGEJO__cron.update_checker__ENABLED": "false",
+          "FORGEJO__mailer__SMTP_ADDR": "${smtp.host}",
+          "FORGEJO__mailer__SMTP_PORT": "${smtp.port}",
+          "FORGEJO__mailer__USER": "${smtp.username}",
+          "FORGEJO__mailer__PASSWD": "${smtp.password}",
+          "FORGEJO__mailer__FROM": "${smtp.fromAddress}",
+          "MOS_SMTP_SECURITY": "${smtp.security}"
+        },
+        "volumes": [
+          "data:/var/lib/gitea"
+        ],
+        "requires": {
+          "cpuCores": 0.05,
+          "memoryMb": 180,
+          "cpuPeakCores": 1,
+          "memoryPeakMb": 600
+        }
+      }
+    }
+  },
+  "routes": [
+    {
+      "host": "forgejo",
+      "service": "forgejo"
+    }
+  ],
+  "health": {
+    "type": "http",
+    "url": "http://forgejo:3000/api/healthz"
+  },
+  "homepage": {
+    "group": "Tools",
+    "name": "Forgejo",
+    "description": "Your Git repositories",
+    "icon": "mdi-source-branch"
+  },
+  "catalog": {
+    "description": "Forgejo is a home for your Git repositories, in the style of the big code-hosting sites. Push your projects, track work in issues and milestones, review changes in pull requests, keep notes in a wiki, and mirror repositories you depend on. Forgejo is developed in the open by a non-profit community, and runs comfortably on a small server.",
+    "replaces": [
+      "GitHub",
+      "GitLab",
+      "Bitbucket"
+    ],
+    "screenshots": [
+      {
+        "src": "screenshots/dashboard.png",
+        "alt": "The Forgejo dashboard: a feed of recent pushes, issues and a pull request, with the owner's five repositories listed alongside",
+        "caption": "All your projects in one place"
+      },
+      {
+        "src": "screenshots/repository.png",
+        "alt": "A repository for an invented blog website, with its files, its rendered README, and tabs for issues, pull requests and the wiki",
+        "caption": "Code, README and history"
+      },
+      {
+        "src": "screenshots/issues.png",
+        "alt": "The issue list of the same repository, with four open issues",
+        "caption": "Issues and pull requests to plan the work"
+      }
+    ],
+    "tags": [
+      "git",
+      "code",
+      "issues",
+      "developers",
+      "wiki"
+    ],
+    "features": [
+      {
+        "title": "Everything a project needs",
+        "body": "Repositories, issues, pull requests with reviews, milestones, a wiki and releases, all in one place."
+      },
+      {
+        "title": "Private by default here",
+        "body": "Registration is closed and nothing can be seen without signing in, so you decide who gets an account."
+      },
+      {
+        "title": "Mirrors and migrations",
+        "body": "Bring repositories over from other Git hosts with their issues, or keep a mirror that stays up to date."
+      }
+    ],
+    "resourceHint": {
+      "level": "low",
+      "label": "Low",
+      "description": "One Go server with an SQLite database."
+    },
+    "privacy": {
+      "summary": "Forgejo contacts nothing outside your server on its own: this package turns off its update check, Gravatar and external assets.",
+      "notes": [
+        "No telemetry or analytics.",
+        "Mirroring or migrating a repository contacts the host you point it at.",
+        "Git access is over HTTPS with your username and a password or an access token; SSH is not available through MOS.",
+        "Repositories, issues and settings live in the app's volume on your server."
+      ]
+    },
+    "links": {
+      "website": "https://forgejo.org/",
+      "documentation": "https://forgejo.org/docs/latest/",
+      "repository": "https://codeberg.org/forgejo/forgejo"
+    }
+  },
+  "onboarding": {
+    "title": "Using Forgejo",
+    "summary": "Sign in with the username and password you chose during install, then create or migrate your first repository.",
+    "sections": [
+      {
+        "id": "getting-started",
+        "type": "steps",
+        "title": "Getting started",
+        "steps": [
+          "Open Forgejo from your MOS dashboard and sign in.",
+          "Click + at the top, then New repository, or New migration to bring one over from another Git host.",
+          "Clone and push over HTTPS. For tools and scripts, create an access token under Settings → Applications instead of using your password.",
+          "Add people under Site administration → User accounts; registration is closed."
+        ]
+      },
+      {
+        "id": "clone",
+        "type": "values",
+        "title": "Clone addresses",
+        "values": [
+          {
+            "label": "Base address",
+            "value": "${app.publicUrl}",
+            "copy": true
+          }
+        ]
+      }
+    ]
+  },
+  "update": {
+    "backupRequired": true,
+    "downtime": "brief",
+    "rollback": "not-guaranteed"
+  }
+}
