@@ -1,0 +1,3 @@
+# Penpot's exporter (headless Chromium for PDF and image exports), pinned by its multi-architecture
+# index digest (2.19.5, linux/amd64 and linux/arm64).
+FROM penpotapp/exporter@sha256:30eb19b6d86daa9f36fbfcbf3284835ae9da9cbe03ca2eab472bd1b8a6054e95
