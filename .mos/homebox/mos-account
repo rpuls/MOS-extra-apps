@@ -1,0 +1,20 @@
+#!/bin/sh
+# MOS account command: one JSON line {username, email, password} on stdin. Homebox signs in by email and has no way to
+# set a password from outside (reset: false), so this registers the owner once and the line goes straight to the request.
+IFS= read -r account
+if [ -f /data/.mos-owner ]; then
+  echo '{"result":"updated"}'
+  exit 0
+fi
+if ! busybox wget -q -O /dev/null http://127.0.0.1:7745/api/v1/status; then
+  echo '{"error":"not-ready","detail":"Homebox is not answering yet"}'
+  exit 1
+fi
+if ! printf '%s\n' "$account" | sed 's/^{/{"name":"Owner",/' \
+  | busybox wget -q -O /dev/null --header 'Content-Type: application/json' --post-file=/dev/stdin http://127.0.0.1:7745/api/v1/users/register; then
+  echo '{"error":"failed","detail":"Homebox refused to register the owner"}'
+  exit 1
+fi
+touch /data/.mos-owner
+kill "$(cat /tmp/homebox.pid)"
+echo '{"result":"created"}'
