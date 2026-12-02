@@ -1,0 +1,177 @@
+{
+  "manifestVersion": 1,
+  "id": "grocy",
+  "name": "Grocy",
+  "version": "1.0.0",
+  "appVersion": "4.7.1",
+  "minimumMosVersion": "0.24.0",
+  "summary": "Run your household: what is in the fridge and the pantry, what runs out soon, the shopping list, recipes and chores.",
+  "category": "home",
+  "architectures": [
+    "amd64",
+    "arm64"
+  ],
+  "icon": "icon.png",
+  "packageFiles": [
+    "mos-account",
+    "mos-account.php",
+    "screenshots/stock.png",
+    "screenshots/shopping.png",
+    "screenshots/chores.png"
+  ],
+  "setup": {
+    "fields": [
+      {
+        "id": "adminUsername",
+        "type": "text",
+        "label": "Grocy username",
+        "required": true,
+        "default": "owner"
+      },
+      {
+        "id": "currency",
+        "type": "text",
+        "label": "Currency code for prices, such as EUR, USD or GBP",
+        "required": true,
+        "default": "EUR"
+      }
+    ]
+  },
+  "account": {
+    "service": "grocy",
+    "command": [
+      "/usr/local/bin/mos-account"
+    ],
+    "username": {
+      "field": "adminUsername",
+      "pattern": "[A-Za-z0-9._@+-]{1,64}"
+    },
+    "password": {
+      "maxBytes": 512
+    }
+  },
+  "resources": {
+    "services": {
+      "grocy": {
+        "dockerfile": "Dockerfile",
+        "internalPort": 80,
+        "env": {
+          "GROCY_CURRENCY": "${config.currency}",
+          "GROCY_MODE": "production"
+        },
+        "volumes": [
+          "config:/config"
+        ],
+        "requires": {
+          "cpuCores": 0.02,
+          "memoryMb": 60,
+          "cpuPeakCores": 0.5,
+          "memoryPeakMb": 200
+        }
+      }
+    }
+  },
+  "routes": [
+    {
+      "host": "grocy",
+      "service": "grocy"
+    }
+  ],
+  "health": {
+    "type": "http",
+    "url": "http://grocy:80/login"
+  },
+  "homepage": {
+    "group": "Home",
+    "name": "Grocy",
+    "description": "Groceries, stock and chores",
+    "icon": "mdi-fridge-outline"
+  },
+  "catalog": {
+    "description": "Grocy keeps track of the food and supplies in your home. Add what you buy, and it tells you what is running out, what has to be eaten first and what goes on the shopping list. It also plans meals from your recipes, reminds you of household chores and tasks, and keeps notes on appliances and batteries. Scan barcodes with a phone camera to add and use up products quickly.",
+    "replaces": [
+      "Shopping list apps",
+      "Pantry trackers",
+      "Chore charts"
+    ],
+    "screenshots": [
+      {
+        "src": "screenshots/stock.png",
+        "alt": "The Grocy stock overview with 17 products, those due within days highlighted, and counts of overdue and low-stock products",
+        "caption": "See what you have and what to use first"
+      },
+      {
+        "src": "screenshots/shopping.png",
+        "alt": "A Grocy shopping list grouped into dairy, household and pantry staples, with a note asking for large eggs",
+        "caption": "A shopping list that fills itself from low stock"
+      },
+      {
+        "src": "screenshots/chores.png",
+        "alt": "The Grocy chores overview with overdue, due today and upcoming chores such as watering the plants and descaling the kettle",
+        "caption": "Recurring chores with reminders"
+      }
+    ],
+    "tags": [
+      "groceries",
+      "pantry",
+      "shopping list",
+      "chores",
+      "meal planning",
+      "household"
+    ],
+    "features": [
+      {
+        "title": "Stock and due dates",
+        "body": "Know what is in the fridge, freezer and pantry, and what to eat before it goes off."
+      },
+      {
+        "title": "Shopping and recipes",
+        "body": "Products below their minimum land on the shopping list, and recipes check what you already have."
+      },
+      {
+        "title": "Chores and tasks",
+        "body": "Recurring household chores, one-off tasks and a calendar for the whole household."
+      }
+    ],
+    "resourceHint": {
+      "level": "low",
+      "label": "Low",
+      "description": "PHP and nginx with SQLite."
+    },
+    "privacy": {
+      "summary": "Grocy keeps everything on your server and loads nothing from other sites.",
+      "notes": [
+        "When you look up a barcode Grocy does not know yet, your server asks Open Food Facts, a non-profit product database, for its name and picture.",
+        "No telemetry or update checks."
+      ]
+    },
+    "links": {
+      "website": "https://grocy.info/",
+      "documentation": "https://github.com/grocy/grocy#readme",
+      "repository": "https://github.com/grocy/grocy"
+    }
+  },
+  "onboarding": {
+    "title": "Using Grocy",
+    "summary": "Sign in with the username and password you chose during install, add your locations and products, then record what you buy and use.",
+    "sections": [
+      {
+        "id": "getting-started",
+        "type": "steps",
+        "title": "Getting started",
+        "steps": [
+          "Open Grocy from your MOS dashboard and sign in.",
+          "Under Manage master data, add your locations (fridge, freezer, pantry) and the products you usually keep.",
+          "Use Purchase when you bring shopping home and Consume when you use something up.",
+          "Set a minimum stock amount on products you never want to run out of; they appear on the shopping list automatically.",
+          "Add chores under Manage master data, Chores, and tick them off in Chores overview."
+        ]
+      }
+    ]
+  },
+  "update": {
+    "backupRequired": true,
+    "downtime": "brief",
+    "rollback": "not-guaranteed"
+  }
+}

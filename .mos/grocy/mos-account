@@ -1,0 +1,3 @@
+#!/bin/sh
+# MOS account command: runs mos-account.php as the app user, with the request on stdin.
+exec s6-setuidgid abc php /usr/local/lib/mos-account.php
