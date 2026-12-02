@@ -1,0 +1,76 @@
+#!/usr/bin/env python3
+"""MOS account command: one JSON line {username, email, password} on stdin.
+
+changedetection.io has one password and no user, kept as a salted PBKDF2 hash in changedetection.json and held in
+memory while it runs. So the server is paused by entrypoint.sh's loop, the hash written, and the server started again.
+"""
+import base64
+import hashlib
+import hmac
+import json
+import os
+import secrets
+import sys
+import time
+
+SETTINGS = "/datastore/changedetection.json"
+HOLD = "/tmp/mos-hold"
+PID = "/tmp/changedetection.pid"
+
+
+def answer(**fields):
+    print(json.dumps(fields))
+    sys.exit(0 if "result" in fields else 1)
+
+
+def hashed(password, salt):
+    return base64.b64encode(salt + hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), salt, 100000)).decode("ascii")
+
+
+def matches(password, stored):
+    raw = base64.b64decode(stored)
+    return hmac.compare_digest(hashed(password, raw[:32]).encode("ascii"), stored.encode("ascii"))
+
+
+def stop_server():
+    with open(PID) as f:
+        pid = int(f.read().strip())
+    try:
+        os.kill(pid, 15)
+    except ProcessLookupError:
+        return
+    for _ in range(300):
+        if not os.path.exists(f"/proc/{pid}"):
+            return
+        time.sleep(0.1)
+    answer(error="failed", detail="changedetection.io did not stop to take the new password")
+
+
+try:
+    password = str(json.loads(sys.stdin.readline()).get("password", ""))
+except ValueError:
+    answer(error="failed", detail="input is not JSON")
+if len(password) < 8:
+    answer(error="password-rejected", detail="Use at least 8 characters")
+if not (os.path.exists(SETTINGS) and os.path.exists(PID)):
+    answer(error="not-ready", detail="changedetection.io has not started yet")
+
+with open(SETTINGS) as f:
+    stored = json.load(f)["settings"]["application"].get("password") or ""
+if stored and matches(password, stored):
+    answer(result="updated")
+
+open(HOLD, "w").close()
+try:
+    stop_server()
+    with open(SETTINGS) as f:
+        data = json.load(f)
+    data["settings"]["application"]["password"] = hashed(password, secrets.token_bytes(32))
+    temporary = f"{SETTINGS}.mos"
+    with open(temporary, "w") as f:
+        json.dump(data, f, indent=2)
+    os.chmod(temporary, 0o600)
+    os.replace(temporary, SETTINGS)
+finally:
+    os.remove(HOLD)
+answer(result="updated" if stored else "created")
