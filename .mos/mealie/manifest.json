@@ -1,0 +1,182 @@
+{
+  "manifestVersion": 1,
+  "id": "mealie",
+  "name": "Mealie",
+  "version": "1.0.0",
+  "appVersion": "3.31.0",
+  "minimumMosVersion": "0.24.0",
+  "summary": "Your recipes in one place: import them from any website, plan the week's meals and shop from one list.",
+  "category": "lifestyle",
+  "architectures": [
+    "amd64",
+    "arm64"
+  ],
+  "icon": "icon.svg",
+  "packageFiles": [
+    "screenshots/recipes.png",
+    "screenshots/recipe.png",
+    "screenshots/meal-plan.png",
+    "screenshots/shopping-list.png",
+    "mos-account"
+  ],
+  "setup": {
+    "fields": [
+      {
+        "id": "adminUsername",
+        "type": "text",
+        "label": "Mealie username",
+        "required": true,
+        "default": "${owner.email}"
+      }
+    ]
+  },
+  "account": {
+    "service": "mealie",
+    "command": [
+      "/usr/local/bin/mos-account"
+    ],
+    "username": {
+      "field": "adminUsername",
+      "pattern": "[A-Za-z0-9@._+-]{1,64}"
+    },
+    "password": {
+      "maxBytes": 72
+    }
+  },
+  "resources": {
+    "services": {
+      "mealie": {
+        "dockerfile": "Dockerfile",
+        "internalPort": 9000,
+        "env": {
+          "BASE_URL": "${app.scheme}://${app.host}",
+          "ALLOW_SIGNUP": "false",
+          "SMTP_HOST": "${smtp.host}",
+          "SMTP_PORT": "${smtp.port}",
+          "SMTP_USER": "${smtp.username}",
+          "SMTP_PASSWORD": "${smtp.password}",
+          "SMTP_FROM_EMAIL": "${smtp.fromAddress}",
+          "SMTP_FROM_NAME": "Mealie",
+          "MOS_SMTP_SECURITY": "${smtp.security}"
+        },
+        "volumes": [
+          "data:/app/data"
+        ],
+        "requires": {
+          "cpuCores": 0.1,
+          "memoryMb": 350,
+          "cpuPeakCores": 1,
+          "memoryPeakMb": 700
+        }
+      }
+    }
+  },
+  "routes": [
+    {
+      "host": "mealie",
+      "service": "mealie"
+    }
+  ],
+  "health": {
+    "type": "http",
+    "url": "http://mealie:9000/api/app/about"
+  },
+  "homepage": {
+    "group": "Home",
+    "name": "Mealie",
+    "description": "Recipes, meal plans and shopping lists",
+    "icon": "mdi-silverware-fork-knife"
+  },
+  "catalog": {
+    "description": "Mealie is a recipe manager for your household. Paste the address of a recipe from any cooking website and Mealie keeps a clean copy, without the ads and life stories, with its photo, ingredients and steps. Plan the week's meals on a calendar, turn them into one shopping list, and share it all with the people you cook for.",
+    "replaces": [
+      "Paprika",
+      "Whisk",
+      "Plan to Eat"
+    ],
+    "screenshots": [
+      {
+        "src": "screenshots/recipes.png",
+        "alt": "The Mealie recipe library: a grid of recipe cards with photos, ratings and cooking times",
+        "caption": "Every recipe you cook, in one library"
+      },
+      {
+        "src": "screenshots/recipe.png",
+        "alt": "One recipe opened, with its photo, servings, ingredient list and numbered steps",
+        "caption": "Just the recipe, without the ads"
+      },
+      {
+        "src": "screenshots/meal-plan.png",
+        "alt": "The week's meal plan: breakfast, lunch and dinner recipes laid out day by day",
+        "caption": "Plan the week's meals"
+      },
+      {
+        "src": "screenshots/shopping-list.png",
+        "alt": "A shopping list grouped by shop section, with items ticked off as they go in the basket",
+        "caption": "One shopping list for the whole household"
+      }
+    ],
+    "tags": [
+      "recipes",
+      "meal planning",
+      "shopping list",
+      "cooking",
+      "household"
+    ],
+    "features": [
+      {
+        "title": "Import from any website",
+        "body": "Paste a recipe's address and Mealie keeps its photo, ingredients and steps, without the page around them."
+      },
+      {
+        "title": "Meal plans and shopping lists",
+        "body": "Put recipes on a weekly calendar and add their ingredients to a shared shopping list in one click."
+      },
+      {
+        "title": "Made for a household",
+        "body": "Invite the people you cook with, scale servings, rate and comment, and cook from a phone in the kitchen."
+      }
+    ],
+    "resourceHint": {
+      "level": "low",
+      "label": "Low",
+      "description": "One Python web app with its own SQLite database."
+    },
+    "privacy": {
+      "summary": "Mealie contacts a website only when you ask it to import a recipe from that address.",
+      "notes": [
+        "No telemetry or analytics.",
+        "Opening the admin About page asks GitHub for the latest Mealie release number, at most once a day. Nothing about you or your recipes is sent.",
+        "AI features (reading a recipe from a photo, parsing ingredients) are off until you add an AI provider in Mealie's admin settings, and then send recipe text or images to the provider you chose.",
+        "Recipes, images and meal plans live in the app's volume on your server."
+      ]
+    },
+    "links": {
+      "website": "https://mealie.io/",
+      "documentation": "https://docs.mealie.io/",
+      "repository": "https://github.com/mealie-recipes/mealie"
+    }
+  },
+  "onboarding": {
+    "title": "Using Mealie",
+    "summary": "Sign in with the username and password you chose during install, then bring in your first recipes.",
+    "sections": [
+      {
+        "id": "getting-started",
+        "type": "steps",
+        "title": "Getting started",
+        "steps": [
+          "Open Mealie from your MOS dashboard and sign in.",
+          "Click Create and paste the address of a recipe you like, or type one in by hand.",
+          "Invite the people you cook with from Household settings, so they get their own sign-in.",
+          "Password reset emails work once an email relay is set in MOS under Settings."
+        ]
+      }
+    ]
+  },
+  "update": {
+    "backupRequired": false,
+    "downtime": "brief",
+    "rollback": "not-guaranteed"
+  }
+}
