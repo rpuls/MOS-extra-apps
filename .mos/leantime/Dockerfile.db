@@ -1,0 +1,5 @@
+# MySQL 8.4 LTS for Leantime (the version Leantime's own compose file uses), pinned by its
+# multi-architecture index digest.
+FROM mysql@sha256:8c233bad33d520a7aae1c1e619c3a9775f4a1ba2d463d692fada04ec7f40be00
+
+CMD ["mysqld", "--character-set-server=utf8mb4", "--collation-server=utf8mb4_unicode_ci"]
