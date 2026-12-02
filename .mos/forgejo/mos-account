@@ -1,0 +1,38 @@
+#!/bin/sh
+# MOS account command: one JSON line {username, email, password} on stdin. Forgejo's CLI takes passwords only as
+# arguments, so the CLI sets a throwaway random password, which is used once over loopback to set the owner's real one
+# through the admin API. The owner's password goes from stdin through sed into curl's request body, never argv or a file.
+IFS= read -r account
+api=http://127.0.0.1:3000/api/v1
+
+answer() {
+  printf '%s\n' "$1"
+  case "$1" in *'"result"'*) exit 0 ;; *) exit 1 ;; esac
+}
+
+username=$(printf '%s\n' "$account" | sed -n 's/.*"username":"\([A-Za-z0-9._-]*\)".*/\1/p')
+email=$(printf '%s\n' "$account" | sed -n 's/.*"email":"\([^"\\]*\)".*/\1/p')
+[ -n "$username" ] || answer '{"error":"username-rejected","detail":"Forgejo usernames are letters, digits and ._-"}'
+[ -n "$email" ] || answer '{"error":"failed","detail":"an email address is required"}'
+curl -fs -o /dev/null http://127.0.0.1:3000/api/healthz || answer '{"error":"not-ready","detail":"Forgejo is not answering yet"}'
+
+throwaway=$(head -c 24 /dev/urandom | base64 | tr -dc 'A-Za-z0-9')
+if forgejo admin user list 2>/dev/null | awk '{print $2}' | grep -qx "$username"; then
+  result=updated
+  forgejo admin user change-password --username "$username" --password "$throwaway" --must-change-password=false >/dev/null 2>&1 \
+    || answer '{"error":"failed","detail":"Forgejo could not reset the password"}'
+else
+  result=created
+  forgejo admin user create --admin --username "$username" --email "$email" --password "$throwaway" --must-change-password=false >/dev/null 2>&1 \
+    || answer '{"error":"username-rejected","detail":"Forgejo refused that username or email"}'
+fi
+
+body='{"login_name":"'"$username"'","source_id":0,"email":"'"$email"'","admin":true,"must_change_password":false,"password":"\1"}'
+status=$(printf '%s\n' "$account" \
+  | sed -n 's/.*"password":"\(\([^"\\]\|\\.\)*\)".*/'"$(printf '%s' "$body" | sed 's/[&|]/\\&/g')"'/p' \
+  | curl -s -o /dev/null -w '%{http_code}' -X PATCH -u "$username:$throwaway" -H 'Content-Type: application/json' --data-binary @- "$api/admin/users/$username")
+case "$status" in
+  200) answer "{\"result\":\"$result\"}" ;;
+  400|422) answer '{"error":"password-rejected","detail":"Forgejo rejected the password (too short or too common)"}' ;;
+  *) answer "{\"error\":\"failed\",\"detail\":\"Forgejo answered $status when setting the password\"}" ;;
+esac
