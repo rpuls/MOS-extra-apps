@@ -1,0 +1,64 @@
+#!/usr/bin/env node
+// MOS account command: one JSON line {username, email, password} on stdin. Trilium has one user and a password only,
+// so this creates an empty knowledge base through Trilium's own setup API and sets the password, both on loopback.
+const base = `http://127.0.0.1:${process.env.TRILIUM_PORT || 8080}`;
+
+function answer(fields) {
+  console.log(JSON.stringify(fields));
+  process.exit('result' in fields ? 0 : 1);
+}
+
+async function call(method, path, body) {
+  const res = await fetch(`${base}${path}`, { method, redirect: 'manual', headers: { 'content-type': 'application/json' }, body: body === undefined ? undefined : JSON.stringify(body) });
+  let json = null;
+  try { json = await res.json(); } catch { /* not JSON */ }
+  return { status: res.status, json };
+}
+
+// Trilium's web app asks GitHub for new releases unless this option is off; set once, the owner can turn it back on.
+async function disableUpdateCheck(password) {
+  const jar = [];
+  const keep = (res) => { for (const cookie of res.headers.getSetCookie()) jar.push(cookie.split(';')[0]); return res; };
+  const send = (method, path, body, headers = {}) => fetch(`${base}${path}`, {
+    method, redirect: 'manual', headers: { 'content-type': 'application/json', cookie: jar.join('; '), ...headers },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  }).then(keep);
+  await send('POST', '/login', { password });
+  const { csrfToken } = await (await send('GET', '/bootstrap')).json();
+  const res = await send('PUT', '/api/options/checkForUpdates/false', undefined, { 'x-csrf-token': csrfToken });
+  if (!res.ok) answer({ error: 'failed', detail: `Trilium refused to turn off its update check (${res.status})` });
+}
+
+let input = '';
+process.stdin.on('data', (chunk) => { input += chunk; });
+process.stdin.on('end', async () => {
+  let account;
+  try {
+    account = JSON.parse(input.split('\n')[0]);
+  } catch {
+    answer({ error: 'failed', detail: 'input is not JSON' });
+  }
+  const password = String(account.password || '');
+  if (password.trim() !== password || password.length < 8) answer({ error: 'password-rejected', detail: 'Use at least 8 characters, without spaces at either end' });
+
+  let status;
+  try {
+    status = (await call('GET', '/api/setup/status')).json;
+  } catch (error) {
+    answer({ error: 'not-ready', detail: `Trilium is not answering yet (${error.cause?.code || error.name})` });
+  }
+  if (!status) answer({ error: 'not-ready', detail: 'Trilium did not report its setup status' });
+
+  if (!status.isInitialized) {
+    const made = await call('POST', '/api/setup/new-document?skipDemoDb', { locale: 'en' });
+    if (made.status >= 300) answer({ error: 'failed', detail: `Trilium could not create its database (${made.status})` });
+  }
+  // Trilium changes a password only with the current one, so a re-run confirms the sign-in (reset: false).
+  const signsIn = async () => (await call('POST', '/login', { password })).status === 302;
+  if (await signsIn()) answer({ result: 'updated' });
+  // Answers with a redirect whether or not a password was already set, so success is proven by signing in.
+  await call('POST', '/set-password', { password1: password, password2: password });
+  if (!(await signsIn())) answer({ error: 'password-rejected', detail: 'Trilium did not accept that password' });
+  await disableUpdateCheck(password);
+  answer({ result: 'created' });
+});

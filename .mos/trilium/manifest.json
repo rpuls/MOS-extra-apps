@@ -1,0 +1,147 @@
+{
+  "manifestVersion": 1,
+  "id": "trilium",
+  "name": "Trilium Notes",
+  "version": "1.0.0",
+  "appVersion": "0.108.0",
+  "minimumMosVersion": "0.24.0",
+  "summary": "A personal knowledge base: organise notes in a tree as deep as you like, with tables, checklists, links between notes and full-text search.",
+  "category": "office",
+  "architectures": [
+    "amd64",
+    "arm64"
+  ],
+  "icon": "icon.svg",
+  "packageFiles": [
+    "screenshots/trip.png",
+    "screenshots/manual.png",
+    "mos-account"
+  ],
+  "account": {
+    "service": "trilium",
+    "command": [
+      "/usr/local/bin/mos-account"
+    ],
+    "password": {
+      "minLength": 8
+    },
+    "reset": false
+  },
+  "resources": {
+    "services": {
+      "trilium": {
+        "dockerfile": "Dockerfile",
+        "internalPort": 8080,
+        "env": {
+          "TRILIUM_NETWORK_TRUSTEDREVERSEPROXY": "true"
+        },
+        "volumes": [
+          "data:/home/node/trilium-data"
+        ],
+        "requires": {
+          "cpuCores": 0.05,
+          "memoryMb": 200,
+          "cpuPeakCores": 1,
+          "memoryPeakMb": 500
+        }
+      }
+    }
+  },
+  "routes": [
+    {
+      "host": "trilium",
+      "service": "trilium"
+    }
+  ],
+  "health": {
+    "type": "http",
+    "url": "http://trilium:8080/api/setup/status"
+  },
+  "homepage": {
+    "group": "Office",
+    "name": "Trilium Notes",
+    "description": "Your knowledge base",
+    "icon": "mdi-file-tree"
+  },
+  "catalog": {
+    "description": "Trilium Notes is a place for everything you want to know again later: how the house works, trip plans, project notes, reading notes, a journal. Notes live in a tree you can nest as deeply as you like, and one note can sit in several places. Write with headings, tables, checklists, code and images, link notes to each other, and find anything with full-text search. It is made for one person and is quick even with tens of thousands of notes.",
+    "replaces": [
+      "Notion",
+      "Evernote",
+      "OneNote"
+    ],
+    "screenshots": [
+      {
+        "src": "screenshots/trip.png",
+        "alt": "A trip plan in Trilium Notes: a note with a packing checklist and a table of walks, in a tree of notes about home, travel, projects and reading",
+        "caption": "Plans, checklists and tables in one place"
+      },
+      {
+        "src": "screenshots/manual.png",
+        "alt": "A house manual note with sections on heating, water, Wi-Fi and bin days, and its table of contents beside it",
+        "caption": "Write down how your life works, once"
+      }
+    ],
+    "tags": [
+      "notes",
+      "knowledge base",
+      "wiki",
+      "journal",
+      "outliner"
+    ],
+    "features": [
+      {
+        "title": "A tree as deep as you need",
+        "body": "Nest notes without limit, place one note in several branches, and move whole branches by dragging."
+      },
+      {
+        "title": "Rich notes",
+        "body": "Headings, tables, checklists, code, images, maths, diagrams and a day-by-day journal."
+      },
+      {
+        "title": "Find it again",
+        "body": "Fast full-text search, links between notes, a note map, and every version of every note kept."
+      }
+    ],
+    "resourceHint": {
+      "level": "low",
+      "label": "Low",
+      "description": "One Node.js server with an SQLite database."
+    },
+    "privacy": {
+      "summary": "Trilium keeps your notes on your server and contacts nothing on its own: its check for new versions is switched off when MOS sets it up.",
+      "notes": [
+        "No telemetry or analytics.",
+        "The update check can be turned back on under Options → Other; it asks GitHub from your browser.",
+        "Notes and attachments live in one SQLite database in the app's volume, with Trilium's own daily, weekly and monthly backups beside it."
+      ]
+    },
+    "links": {
+      "website": "https://triliumnotes.org/",
+      "documentation": "https://docs.triliumnotes.org/",
+      "repository": "https://github.com/TriliumNext/Trilium"
+    }
+  },
+  "onboarding": {
+    "title": "Using Trilium Notes",
+    "summary": "Sign in with the password you chose during install. Trilium has one user and no username.",
+    "sections": [
+      {
+        "id": "getting-started",
+        "type": "steps",
+        "title": "Getting started",
+        "steps": [
+          "Open Trilium Notes from your MOS dashboard and sign in with your password.",
+          "Right-click root in the tree and create your first notes; drag them to arrange the tree.",
+          "Press Ctrl+S in any note to search everything, and type @ to link to another note.",
+          "To change your password later, use Options → Password inside Trilium."
+        ]
+      }
+    ]
+  },
+  "update": {
+    "backupRequired": false,
+    "downtime": "brief",
+    "rollback": "not-guaranteed"
+  }
+}
