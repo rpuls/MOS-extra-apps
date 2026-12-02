@@ -14,6 +14,7 @@
   "icon": "icon.png",
   "packageFiles": [
     "mos-settings.js",
+    "mos-healthcheck.js",
     "mos-account",
     "screenshots/editor.png",
     "screenshots/function.png",

@@ -31,4 +31,4 @@ Flows, installed add-ons (`node_modules`) and the `lib` folder live in the volum
 
 ## Health
 
-`GET /` on port 1880 (the editor page, served without sign-in).
+`GET /` on port 1880 (the editor page, served without sign-in). The image's own Docker healthcheck reads `/data/settings.js`, which this package does not use, so the Dockerfile replaces it with `mos-healthcheck.js`, which makes the same request.
