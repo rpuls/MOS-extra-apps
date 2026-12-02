@@ -1,0 +1,6 @@
+#!/bin/sh
+# HedgeDoc takes HTTPS as a boolean; MOS gives the scheme. The data folder holds the SQLite database.
+[ "$MOS_APP_SCHEME" = "https" ] && export CMD_PROTOCOL_USESSL=true || export CMD_PROTOCOL_USESSL=false
+mkdir -p /hedgedoc/data
+chown hedgedoc /hedgedoc/data
+exec /usr/local/bin/docker-entrypoint.sh "$@"
