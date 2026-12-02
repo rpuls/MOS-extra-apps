@@ -1,0 +1,165 @@
+{
+  "manifestVersion": 1,
+  "id": "wallos",
+  "name": "Wallos",
+  "version": "1.0.0",
+  "appVersion": "5.13.0",
+  "minimumMosVersion": "0.24.0",
+  "summary": "Keep track of every subscription you pay for: what it costs per month and year, when it renews, and what to cancel.",
+  "category": "finance",
+  "architectures": [
+    "amd64",
+    "arm64"
+  ],
+  "icon": "icon.png",
+  "packageFiles": [
+    "screenshots/subscriptions.png",
+    "screenshots/calendar.png",
+    "screenshots/statistics.png",
+    "mos-account",
+    "mos-account.php",
+    "vendor-fonts.php"
+  ],
+  "setup": {
+    "fields": [
+      {
+        "id": "adminUsername",
+        "type": "text",
+        "label": "Wallos username",
+        "required": true,
+        "default": "${owner.email}"
+      }
+    ]
+  },
+  "account": {
+    "service": "wallos",
+    "command": [
+      "/usr/local/bin/mos-account"
+    ],
+    "username": {
+      "field": "adminUsername",
+      "pattern": "[A-Za-z0-9@._-]{1,64}"
+    },
+    "password": {
+      "maxBytes": 72
+    }
+  },
+  "resources": {
+    "services": {
+      "wallos": {
+        "dockerfile": "Dockerfile",
+        "internalPort": 80,
+        "volumes": [
+          "db:/var/www/html/db",
+          "logos:/var/www/html/images/uploads/logos"
+        ],
+        "requires": {
+          "cpuCores": 0.02,
+          "memoryMb": 60,
+          "cpuPeakCores": 0.5,
+          "memoryPeakMb": 200
+        }
+      }
+    }
+  },
+  "routes": [
+    {
+      "host": "wallos",
+      "service": "wallos"
+    }
+  ],
+  "health": {
+    "type": "http",
+    "url": "http://wallos:80/health.php"
+  },
+  "homepage": {
+    "group": "Finance",
+    "name": "Wallos",
+    "description": "Your subscriptions and what they cost",
+    "icon": "mdi-repeat"
+  },
+  "catalog": {
+    "description": "Wallos is a list of everything you pay for on repeat: streaming, software, insurance, memberships, meal boxes. Add each subscription once, and Wallos shows what they cost together per month and per year, which payments are coming up this week, and which ones you could do without. It can remind you before a renewal or the end of a trial, and keeps track for the whole household.",
+    "replaces": [
+      "Rocket Money",
+      "Bobby",
+      "Spreadsheets"
+    ],
+    "screenshots": [
+      {
+        "src": "screenshots/subscriptions.png",
+        "alt": "A list of invented subscriptions with their logos, how often they renew, the next payment date and the price",
+        "caption": "Every subscription and when it renews"
+      },
+      {
+        "src": "screenshots/calendar.png",
+        "alt": "A month calendar with each subscription payment on the day it is due",
+        "caption": "See the month's payments coming"
+      },
+      {
+        "src": "screenshots/statistics.png",
+        "alt": "Statistics: 11 active subscriptions, 242.99 euro a month, 2,915.92 euro a year, and the most and least expensive",
+        "caption": "What it all costs per month and per year"
+      }
+    ],
+    "tags": [
+      "subscriptions",
+      "budget",
+      "reminders",
+      "household"
+    ],
+    "features": [
+      {
+        "title": "The true cost",
+        "body": "Monthly and yearly totals across every subscription, in your own currency, by category and by payer."
+      },
+      {
+        "title": "Never miss a renewal",
+        "body": "A calendar of upcoming payments, and reminders before a subscription renews or a trial ends."
+      },
+      {
+        "title": "For the household",
+        "body": "Record who pays for what, and add the people you live with as members."
+      }
+    ],
+    "resourceHint": {
+      "level": "low",
+      "label": "Low",
+      "description": "One small PHP web app with an SQLite database."
+    },
+    "privacy": {
+      "summary": "Wallos keeps your subscriptions on your server and contacts nothing on its own.",
+      "notes": [
+        "This package removes Wallos's six-hourly check of GitHub for new releases, and serves its font from your server instead of Google Fonts.",
+        "Searching for a logo when you add a subscription asks DuckDuckGo image search; you can upload a logo instead.",
+        "Exchange rates, email reminders and AI suggestions are off until you set them up in Wallos, and then use the services you choose."
+      ]
+    },
+    "links": {
+      "website": "https://wallosapp.com/",
+      "repository": "https://github.com/ellite/Wallos"
+    }
+  },
+  "onboarding": {
+    "title": "Using Wallos",
+    "summary": "Sign in with the username and password you chose during install, then add your first subscriptions.",
+    "sections": [
+      {
+        "id": "getting-started",
+        "type": "steps",
+        "title": "Getting started",
+        "steps": [
+          "Open Wallos from your MOS dashboard and sign in.",
+          "Under Settings, pick your main currency (Euro to start with) and add the people in your household.",
+          "Click New Subscription for each thing you pay for, with its price, how often it renews and the next payment date.",
+          "For email reminders, add your mail server under Settings → Notifications."
+        ]
+      }
+    ]
+  },
+  "update": {
+    "backupRequired": false,
+    "downtime": "brief",
+    "rollback": "not-guaranteed"
+  }
+}
