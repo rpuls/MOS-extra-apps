@@ -1,0 +1,2 @@
+# MariaDB for Kimai, pinned by its multi-architecture index digest (11.8 LTS).
+FROM mariadb@sha256:73c35e8483b56390cc98f8d6d9840244bd03c929aea7109490641b9389a18088
