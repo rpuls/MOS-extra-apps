@@ -28,25 +28,35 @@ DISABLED_TOOLSETS = [
 TOOL_SERVER = re.compile(r"^MCP_([A-Z0-9]+)_URL$")
 
 
+# MOS 0.24 passes an optional field left empty as its literal ${config.x} template.
+def value_of(name):
+    value = os.environ.get(name, "").strip()
+    return "" if value.startswith("${") else value
+
+
 def model_settings():
-    base_url = os.environ.get("MOS_AI_BASE_URL", "").strip().rstrip("/")
-    model = os.environ.get("MOS_AI_MODEL", "").strip()
+    base_url = value_of("MOS_AI_BASE_URL").rstrip("/")
+    model = value_of("MOS_AI_MODEL")
     if not base_url or not model:
         return None
     if urlparse(base_url).hostname == "api.anthropic.com":
         return {"provider": "anthropic", "default": model}
-    return {"provider": "custom", "default": model, "base_url": base_url, "api_key": "${MOS_AI_API_KEY}"}
+    settings = {"provider": "custom", "default": model, "base_url": base_url}
+    if value_of("MOS_AI_API_KEY"):
+        settings["api_key"] = "${MOS_AI_API_KEY}"
+    return settings
 
 
 def tool_servers():
     servers = {}
-    for name, url in sorted(os.environ.items()):
+    for name in sorted(os.environ):
         match = TOOL_SERVER.match(name)
-        if not match or not url.strip():
+        url = value_of(name)
+        if not match or not url.startswith(("http://", "https://")):
             continue
         key = match.group(1)
-        server = {"url": url.strip()}
-        if os.environ.get(f"MCP_{key}_TOKEN", "").strip():
+        server = {"url": url}
+        if value_of(f"MCP_{key}_TOKEN"):
             server["headers"] = {"Authorization": "Bearer ${MCP_%s_TOKEN}" % key}
         servers[key.lower()] = server
     return servers
