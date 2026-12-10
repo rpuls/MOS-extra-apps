@@ -1,0 +1,205 @@
+{
+  "manifestVersion": 1,
+  "id": "hermes-agent",
+  "name": "Hermes Agent",
+  "version": "1.0.0",
+  "appVersion": "1.0.0",
+  "minimumMosVersion": "0.24.0",
+  "summary": "A personal AI agent on your own server that you talk to from a phone shortcut. It does nothing until you connect an AI model to it.",
+  "category": "tools",
+  "architectures": ["amd64", "arm64"],
+  "icon": "icon.png",
+  "packageFiles": [
+    "mos-start",
+    "mos-config.py"
+  ],
+  "setup": {
+    "fields": [
+      {
+        "id": "apiKey",
+        "type": "password",
+        "label": "API key for your shortcut",
+        "required": true,
+        "secret": true,
+        "redactedLabel": "Generated at install",
+        "generated": {
+          "kind": "random",
+          "bytes": 32,
+          "encoding": "hex"
+        }
+      },
+      {
+        "id": "mosToolsUrl",
+        "type": "url",
+        "label": "MOS AI connection address (optional): Settings → AI connections, ends in /ai/mcp",
+        "required": false
+      },
+      {
+        "id": "mosToolsToken",
+        "type": "password",
+        "label": "MOS AI connection token (optional)",
+        "required": false,
+        "secret": true,
+        "redactedLabel": "Stored on the server"
+      },
+      {
+        "id": "extraToolsUrl",
+        "type": "url",
+        "label": "Another MCP tool server address (optional), for example a home-automation server",
+        "required": false
+      },
+      {
+        "id": "extraToolsToken",
+        "type": "password",
+        "label": "Token for that tool server (optional)",
+        "required": false,
+        "secret": true,
+        "redactedLabel": "Stored on the server"
+      }
+    ]
+  },
+  "resources": {
+    "services": {
+      "hermes": {
+        "dockerfile": "Dockerfile",
+        "internalPort": 8642,
+        "env": {
+          "API_SERVER_KEY": "${secret.apiKey}",
+          "MOS_AI_BASE_URL": "${ai.baseUrl}",
+          "MOS_AI_API_KEY": "${ai.apiKey}",
+          "MOS_AI_MODEL": "${ai.model}",
+          "MCP_MOS_URL": "${config.mosToolsUrl}",
+          "MCP_MOS_TOKEN": "${secret.mosToolsToken}",
+          "MCP_EXTRA_URL": "${config.extraToolsUrl}",
+          "MCP_EXTRA_TOKEN": "${secret.extraToolsToken}"
+        },
+        "volumes": ["data:/opt/data"],
+        "requires": {
+          "cpuCores": 0.1,
+          "memoryMb": 400,
+          "cpuPeakCores": 1,
+          "memoryPeakMb": 1200
+        }
+      }
+    }
+  },
+  "routes": [
+    {
+      "host": "hermes",
+      "service": "hermes",
+      "kind": "api"
+    }
+  ],
+  "health": {
+    "type": "http",
+    "url": "http://hermes:8642/health"
+  },
+  "catalog": {
+    "description": "Hermes Agent is an open-source personal AI agent from Nous Research. You send it a question as text, typically from a phone shortcut that turns your voice into text, and it answers using the tools you connect: the apps in your MOS through an AI connection, and optionally one more tool server such as a home-automation system. It remembers what you tell it and can search your earlier conversations.\n\nHermes is not an AI model, and on its own it can do nothing at all. Every answer comes from an AI model you provide: a paid service with an API key, or a model you run yourself on a computer strong enough to run it. MOS hands it the AI service you choose for it in Settings → AI. Without one, every request fails.\n\nThis package locks Hermes down for a server: no shell, no file access, no web browsing and no code execution, so it reaches your things only through the tool servers you give it. If you want it to use your MOS apps, create an AI connection for it in Settings before you install, because the address and token are asked for once, at install.",
+    "aiFeatures": "Hermes is an AI agent: every answer it gives comes from this AI service, and it does nothing without one.",
+    "tags": ["ai", "assistant", "agent", "voice", "mcp"],
+    "features": [
+      {
+        "title": "Needs an AI model to do anything",
+        "body": "Connect an AI service in Settings → AI first: a paid API, or a model you run yourself on capable hardware. Hermes itself has no intelligence of its own."
+      },
+      {
+        "title": "Talk to it from your phone",
+        "body": "One HTTP request with a key MOS generates: a phone shortcut sends what you said, and reads the answer back to you."
+      },
+      {
+        "title": "Uses your apps through MOS",
+        "body": "Give it a MOS AI connection and it can find documents, read your calendar, write notes and check your apps, within the levels you set for it."
+      },
+      {
+        "title": "Remembers and recalls",
+        "body": "It keeps short notes about you and can search earlier conversations by their words."
+      }
+    ],
+    "resourceHint": {
+      "level": "medium",
+      "label": "Medium",
+      "description": "About 350 MB of memory when idle and a large image of nearly 5 GB. The AI model itself runs elsewhere."
+    },
+    "privacy": {
+      "summary": "Everything you ask, and everything its tools return, is sent to the AI service you connect.",
+      "notes": [
+        "Your questions, its notes about you, your earlier conversations it recalls, and whatever your apps return to it all go to the AI service you choose. With a paid online service, that company sees them.",
+        "This package turns off Hermes's update check, its opt-in usage statistics, on-demand package installs and borrowing other programs' logins.",
+        "Shell, file, browser, web search, image and code tools are switched off.",
+        "Conversations and memories stay in this app's own storage on your server."
+      ]
+    },
+    "links": {
+      "website": "https://hermesagent.com/",
+      "repository": "https://github.com/NousResearch/hermes-agent",
+      "docs": "https://hermesagent.com/docs"
+    }
+  },
+  "onboarding": {
+    "title": "Getting Hermes to answer",
+    "summary": "Hermes needs an AI model before it can answer anything. Connect one, then send it text from a phone shortcut.",
+    "sections": [
+      {
+        "id": "needs-a-model",
+        "type": "warning",
+        "title": "Nothing works without an AI model",
+        "body": "Hermes is the agent around a model, not the model. Until an AI service is turned on for it in Settings → AI, every request fails. Use a paid service with an API key, or a model you run on a computer with enough memory and a capable graphics card: a model small enough for an ordinary server will not handle tools reliably."
+      },
+      {
+        "id": "connect-model",
+        "type": "steps",
+        "title": "Connect a model",
+        "steps": [
+          "Open Settings → AI in Suite Manager and add an AI service: its address, its API key and the model to use.",
+          "Turn that service on for Hermes Agent. MOS restarts it with the new model.",
+          "The service must speak the OpenAI chat format, as almost all do. An Anthropic address (https://api.anthropic.com/v1) is recognised, and Hermes then talks to Anthropic's own API directly."
+        ]
+      },
+      {
+        "id": "ask",
+        "type": "values",
+        "title": "Where your shortcut sends a question",
+        "values": [
+          {
+            "label": "Address",
+            "value": "${app.publicUrl}v1/chat/completions",
+            "copy": true
+          },
+          {
+            "label": "Method",
+            "value": "POST",
+            "copy": false
+          },
+          {
+            "label": "Header",
+            "value": "Authorization: Bearer <API key for your shortcut>",
+            "copy": true
+          },
+          {
+            "label": "Body",
+            "value": "{\"model\": \"hermes-agent\", \"messages\": [{\"role\": \"user\", \"content\": \"<what you said>\"}]}",
+            "copy": true
+          }
+        ]
+      },
+      {
+        "id": "answer",
+        "type": "note",
+        "title": "Reading the answer and keeping a conversation",
+        "body": "The answer is in choices → first item → message → content. To continue one conversation across requests, send the same X-Hermes-Session-Id header with each of them; a new value starts a fresh conversation. The API key is in this app's settings in Suite Manager, shown in developer mode."
+      },
+      {
+        "id": "tools",
+        "type": "note",
+        "title": "What it can reach",
+        "body": "Only the tool servers given at install: your MOS AI connection, with the levels you set for it in Settings → AI connections, and the optional second server. Change the levels there at any time. The addresses and tokens themselves are fixed at install."
+      }
+    ]
+  },
+  "update": {
+    "backupRequired": true,
+    "downtime": "brief",
+    "rollback": "not-guaranteed"
+  }
+}

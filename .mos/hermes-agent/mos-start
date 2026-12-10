@@ -1,0 +1,8 @@
+#!/bin/sh
+# Applies the MOS-owned settings, then hands over to the image's own s6 entrypoint as PID 1.
+set -e
+case "$MOS_AI_BASE_URL" in
+  https://api.anthropic.com*) export ANTHROPIC_API_KEY="$MOS_AI_API_KEY" ;;
+esac
+/opt/hermes/.venv/bin/python /usr/local/bin/mos-config.py
+exec /opt/hermes/docker/entrypoint-dispatch.sh "$@"
