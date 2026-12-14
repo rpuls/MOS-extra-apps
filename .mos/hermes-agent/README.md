@@ -32,10 +32,11 @@ The container starts as root so the image's s6-overlay init can fix ownership of
 | `API_SERVER_KEY` | Generated at install, 64 hex characters. Required as `Authorization: Bearer` on every API call except `/health` |
 | `API_SERVER_ENABLED`, `API_SERVER_HOST`, `API_SERVER_PORT` | `true`, `0.0.0.0`, `8642` (set in the Dockerfile) |
 | `MOS_AI_BASE_URL`, `MOS_AI_API_KEY`, `MOS_AI_MODEL` | The AI service the owner chose for this app. Unset while AI is off for it |
-| `MCP_MOS_URL`, `MCP_MOS_TOKEN` | The MOS AI connection: `https://<suite address>/ai/mcp` and the token of an assistant created in Settings → AI connections. What it may do is the levels set for that assistant there |
-| `MCP_EXTRA_URL`, `MCP_EXTRA_TOKEN` | Any second MCP server over streamable HTTP, for example Home Assistant's MCP Server integration at `<home assistant>/api/mcp` with a long-lived access token |
+| `MCP_MOS_URL`, `MCP_MOS_TOKEN` | `${mcp.url}` and `${mcp.token}`: the suite's MCP address and the token MOS minted for this app, which declares `assistant`. The app is listed under Settings → AI assistants, every app at Off; what it may do is the levels set there. Unset while the suite has no HTTPS address or the assistant is turned off |
 
-Setup fields are fixed at install. More tool servers, or a changed token, go in as owner environment variables (`MCP_<NAME>_URL` / `MCP_<NAME>_TOKEN`) in developer mode.
+More tool servers go in as owner environment variables in developer mode, one `MCP_<NAME>_URL` and optional `MCP_<NAME>_TOKEN` pair each. For example, Home Assistant's MCP Server integration: `MCP_HOME_URL` set to `<home assistant>/api/mcp` and `MCP_HOME_TOKEN` to a long-lived access token.
+
+Version 1.1.0 replaced the four tool-server setup fields with `assistant` and needs MOS 0.25.0. An install that set the second server through `extraToolsUrl` adds it again as `MCP_HOME_URL`/`MCP_HOME_TOKEN` (or another name) after the update.
 
 ## API
 

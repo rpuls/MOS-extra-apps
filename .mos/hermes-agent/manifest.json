@@ -2,9 +2,9 @@
   "manifestVersion": 1,
   "id": "hermes-agent",
   "name": "Hermes Agent",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "appVersion": "1.0.0",
-  "minimumMosVersion": "0.24.0",
+  "minimumMosVersion": "0.25.0",
   "summary": "A personal AI agent on your own server that you talk to from a phone shortcut. It does nothing until you connect an AI model to it.",
   "category": "tools",
   "architectures": ["amd64", "arm64"],
@@ -27,37 +27,10 @@
           "bytes": 32,
           "encoding": "hex"
         }
-      },
-      {
-        "id": "mosToolsUrl",
-        "type": "url",
-        "label": "MOS AI connection address (optional): Settings → AI connections, ends in /ai/mcp",
-        "required": false
-      },
-      {
-        "id": "mosToolsToken",
-        "type": "password",
-        "label": "MOS AI connection token (optional)",
-        "required": false,
-        "secret": true,
-        "redactedLabel": "Stored on the server"
-      },
-      {
-        "id": "extraToolsUrl",
-        "type": "url",
-        "label": "Another MCP tool server address (optional), for example a home-automation server",
-        "required": false
-      },
-      {
-        "id": "extraToolsToken",
-        "type": "password",
-        "label": "Token for that tool server (optional)",
-        "required": false,
-        "secret": true,
-        "redactedLabel": "Stored on the server"
       }
     ]
   },
+  "assistant": {},
   "resources": {
     "services": {
       "hermes": {
@@ -68,10 +41,8 @@
           "MOS_AI_BASE_URL": "${ai.baseUrl}",
           "MOS_AI_API_KEY": "${ai.apiKey}",
           "MOS_AI_MODEL": "${ai.model}",
-          "MCP_MOS_URL": "${config.mosToolsUrl}",
-          "MCP_MOS_TOKEN": "${secret.mosToolsToken}",
-          "MCP_EXTRA_URL": "${config.extraToolsUrl}",
-          "MCP_EXTRA_TOKEN": "${secret.extraToolsToken}"
+          "MCP_MOS_URL": "${mcp.url}",
+          "MCP_MOS_TOKEN": "${mcp.token}"
         },
         "volumes": ["data:/opt/data"],
         "requires": {
@@ -95,7 +66,7 @@
     "url": "http://hermes:8642/health"
   },
   "catalog": {
-    "description": "Hermes Agent is an open-source personal AI agent from Nous Research. You send it a question as text, typically from a phone shortcut that turns your voice into text, and it answers using the tools you connect: the apps in your MOS through an AI connection, and optionally one more tool server such as a home-automation system. It remembers what you tell it and can search your earlier conversations.\n\nHermes is not an AI model, and on its own it can do nothing at all. Every answer comes from an AI model you provide: a paid service with an API key, or a model you run yourself on a computer strong enough to run it. MOS hands it the AI service you choose for it in Settings → AI. Without one, every request fails.\n\nThis package locks Hermes down for a server: no shell, no file access, no web browsing and no code execution, so it reaches your things only through the tool servers you give it. If you want it to use your MOS apps, create an AI connection for it in Settings before you install, because the address and token are asked for once, at install.",
+    "description": "Hermes Agent is an open-source personal AI agent from Nous Research. You send it a question as text, typically from a phone shortcut that turns your voice into text, and it answers using the tools you connect: the apps in your MOS, and any other tool server you add. It remembers what you tell it and can search your earlier conversations.\n\nHermes is not an AI model, and on its own it can do nothing at all. Every answer comes from an AI model you provide: a paid service with an API key, or a model you run yourself on a computer strong enough to run it. MOS hands it the AI service you choose for it in Settings → AI. Without one, every request fails.\n\nThis package locks Hermes down for a server: no shell, no file access, no web browsing and no code execution, so it reaches your things only through the tool servers you give it. Once installed, Hermes appears under Settings → AI assistants with every app at Off, and you choose there what it may use.",
     "aiFeatures": "Hermes is an AI agent: every answer it gives comes from this AI service, and it does nothing without one.",
     "tags": ["ai", "assistant", "agent", "voice", "mcp"],
     "features": [
@@ -109,7 +80,7 @@
       },
       {
         "title": "Uses your apps through MOS",
-        "body": "Give it a MOS AI connection and it can find documents, read your calendar, write notes and check your apps, within the levels you set for it."
+        "body": "It appears under Settings → AI assistants when installed. Choose there which apps it may use, and it can find documents, read your calendar, write notes and check your apps."
       },
       {
         "title": "Remembers and recalls",
@@ -193,13 +164,19 @@
         "id": "tools",
         "type": "note",
         "title": "What it can reach",
-        "body": "Only the tool servers given at install: your MOS AI connection, with the levels you set for it in Settings → AI connections, and the optional second server. Change the levels there at any time. The addresses and tokens themselves are fixed at install."
+        "body": "Your MOS apps, within the levels you set for Hermes Agent under Settings → AI assistants, where every app starts at Off. Change them there at any time. Another tool server, such as a home-automation system, goes in as an owner environment variable in developer mode."
       }
     ]
   },
   "update": {
     "backupRequired": true,
     "downtime": "brief",
-    "rollback": "not-guaranteed"
+    "rollback": "not-guaranteed",
+    "retired": [
+      { "setup": "mosToolsUrl", "note": "MOS now connects the agent to your apps itself; this address is no longer asked for." },
+      { "setup": "mosToolsToken", "note": "MOS now connects the agent to your apps itself; this token is no longer asked for." },
+      { "setup": "extraToolsUrl", "note": "Another tool server now goes in as an owner environment variable, MCP_<NAME>_URL, in developer mode." },
+      { "setup": "extraToolsToken", "note": "Another tool server's token now goes in as an owner environment variable, MCP_<NAME>_TOKEN, in developer mode." }
+    ]
   }
 }
