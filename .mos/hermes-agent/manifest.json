@@ -3,15 +3,23 @@
   "id": "hermes-agent",
   "name": "Hermes Agent",
   "version": "1.1.0",
-  "appVersion": "1.0.0",
+  "appVersion": "1.0.4",
   "minimumMosVersion": "0.25.0",
-  "summary": "A personal AI agent on your own server that you talk to from a phone shortcut. It does nothing until you connect an AI model to it.",
+  "summary": "A personal AI agent with its own chat page, which you can also talk to from a phone shortcut. It does nothing until you connect an AI model to it.",
   "category": "tools",
-  "architectures": ["amd64", "arm64"],
+  "architectures": [
+    "amd64",
+    "arm64"
+  ],
   "icon": "icon.png",
   "packageFiles": [
     "mos-start",
-    "mos-config.py"
+    "mos-config.py",
+    "Caddyfile",
+    "screenshots/chat.png",
+    "screenshots/shortcut.png",
+    "screenshots/connections.png",
+    "screenshots/tools.png"
   ],
   "setup": {
     "fields": [
@@ -31,6 +39,11 @@
     ]
   },
   "assistant": {},
+  "oidc": {
+    "redirectPaths": [
+      "/auth/callback"
+    ]
+  },
   "resources": {
     "services": {
       "hermes": {
@@ -41,15 +54,31 @@
           "MOS_AI_BASE_URL": "${ai.baseUrl}",
           "MOS_AI_API_KEY": "${ai.apiKey}",
           "MOS_AI_MODEL": "${ai.model}",
-          "MCP_MOS_URL": "${mcp.url}",
-          "MCP_MOS_TOKEN": "${mcp.token}"
+          "MOS_MCP_URL": "${mcp.url}",
+          "MOS_MCP_TOKEN": "${mcp.token}",
+          "MOS_PUBLIC_URL": "${app.scheme}://${app.host}",
+          "HERMES_DASHBOARD_OIDC_ISSUER": "${oidc.issuer}",
+          "HERMES_DASHBOARD_OIDC_CLIENT_ID": "${oidc.clientId}",
+          "HERMES_DASHBOARD_OIDC_CLIENT_SECRET": "${oidc.clientSecret}"
         },
-        "volumes": ["data:/opt/data"],
+        "volumes": [
+          "data:/opt/data"
+        ],
         "requires": {
           "cpuCores": 0.1,
           "memoryMb": 400,
           "cpuPeakCores": 1,
           "memoryPeakMb": 1200
+        }
+      },
+      "web": {
+        "dockerfile": "Dockerfile.web",
+        "internalPort": 8080,
+        "requires": {
+          "cpuCores": 0.05,
+          "memoryMb": 30,
+          "cpuPeakCores": 0.5,
+          "memoryPeakMb": 80
         }
       }
     }
@@ -57,26 +86,41 @@
   "routes": [
     {
       "host": "hermes",
-      "service": "hermes",
-      "kind": "api"
+      "service": "web"
     }
   ],
   "health": {
     "type": "http",
     "url": "http://hermes:8642/health"
   },
+  "homepage": {
+    "group": "Tools",
+    "name": "Hermes Agent",
+    "description": "Your personal AI agent",
+    "icon": "hermes"
+  },
   "catalog": {
-    "description": "Hermes Agent is an open-source personal AI agent from Nous Research. You send it a question as text, typically from a phone shortcut that turns your voice into text, and it answers using the tools you connect: the apps in your MOS, and any other tool server you add. It remembers what you tell it and can search your earlier conversations.\n\nHermes is not an AI model, and on its own it can do nothing at all. Every answer comes from an AI model you provide: a paid service with an API key, or a model you run yourself on a computer strong enough to run it. MOS hands it the AI service you choose for it in Settings → AI. Without one, every request fails.\n\nThis package locks Hermes down for a server: no shell, no file access, no web browsing and no code execution, so it reaches your things only through the tool servers you give it. Once installed, Hermes appears under Settings → AI assistants with every app at Off, and you choose there what it may use.",
+    "description": "Hermes Agent is an open-source personal AI agent from Nous Research. Chat with it on its own page, or send it a question from a phone shortcut that turns your voice into text. It answers using the apps in your MOS that you let it use, remembers what you tell it, and can search your earlier conversations.\n\nHermes is not an AI model, and on its own it can do nothing at all. Every answer comes from an AI model you provide: a paid service with an API key, or a model you run yourself on a computer strong enough to run it. MOS hands it the AI service you choose for it in Settings → AI. Without one, every request fails.\n\nYou sign in to Hermes with your My Own Suite account; it has no password of its own. The agent itself has no shell, file access, web browsing or code execution: it reaches your things only through tools. Hermes's web app does include a terminal and a file browser for you, inside the app's own container, once you have signed in.",
     "aiFeatures": "Hermes is an AI agent: every answer it gives comes from this AI service, and it does nothing without one.",
-    "tags": ["ai", "assistant", "agent", "voice", "mcp"],
+    "tags": [
+      "ai",
+      "assistant",
+      "agent",
+      "voice",
+      "mcp"
+    ],
     "features": [
       {
         "title": "Needs an AI model to do anything",
-        "body": "Connect an AI service in Settings → AI first: a paid API, or a model you run yourself on capable hardware. Hermes itself has no intelligence of its own."
+        "body": "Connect an AI service in Settings → AI first: a paid API, or a model you run yourself on capable hardware. Hermes has no intelligence of its own."
+      },
+      {
+        "title": "Its own chat page",
+        "body": "Open it and you are signed in with your My Own Suite account. Every conversation is kept, including the ones from your phone."
       },
       {
         "title": "Talk to it from your phone",
-        "body": "One HTTP request with a key MOS generates: a phone shortcut sends what you said, and reads the answer back to you."
+        "body": "A phone shortcut sends what you said to the app's address with a key MOS generates, and reads the answer back to you."
       },
       {
         "title": "Uses your apps through MOS",
@@ -96,8 +140,9 @@
       "summary": "Everything you ask, and everything its tools return, is sent to the AI service you connect.",
       "notes": [
         "Your questions, its notes about you, your earlier conversations it recalls, and whatever your apps return to it all go to the AI service you choose. With a paid online service, that company sees them.",
-        "This package turns off Hermes's update check, its opt-in usage statistics, on-demand package installs and borrowing other programs' logins.",
-        "Shell, file, browser, web search, image and code tools are switched off.",
+        "The web app loads its fonts from Google Fonts, so Google sees your address when you open it.",
+        "This package turns off Hermes's update check, its usage statistics, on-demand package installs and borrowing other programs' logins. The web app may still ask whether to share usage statistics; the server does not send them.",
+        "The web app offers connections to online services such as email and calendars. None is connected unless you connect it there.",
         "Conversations and memories stay in this app's own storage on your server."
       ]
     },
@@ -105,11 +150,33 @@
       "website": "https://hermesagent.com/",
       "repository": "https://github.com/NousResearch/hermes-agent",
       "docs": "https://hermesagent.com/docs"
-    }
+    },
+    "screenshots": [
+      {
+        "src": "screenshots/chat.png",
+        "alt": "A Hermes chat answering what is on the calendar this weekend, with the calendar tool it used from My Own Suite shown above the answer",
+        "caption": "Ask about your own things, answered from your apps"
+      },
+      {
+        "src": "screenshots/shortcut.png",
+        "alt": "A conversation that came in from a phone shortcut, marked with a globe in the chat list, answering whether the energy bill has arrived",
+        "caption": "Questions from your phone land in the same chat list"
+      },
+      {
+        "src": "screenshots/connections.png",
+        "alt": "The Connections page with My Own Suite connected, above other services that are not connected",
+        "caption": "Your suite is already connected"
+      },
+      {
+        "src": "screenshots/tools.png",
+        "alt": "The tools My Own Suite offers Hermes, each with its own switch",
+        "caption": "Switch off any tool you do not want it to use"
+      }
+    ]
   },
   "onboarding": {
     "title": "Getting Hermes to answer",
-    "summary": "Hermes needs an AI model before it can answer anything. Connect one, then send it text from a phone shortcut.",
+    "summary": "Turn on sign-in, connect an AI model, and choose which apps Hermes may use. Then chat with it here or from a phone shortcut.",
     "sections": [
       {
         "id": "needs-a-model",
@@ -118,19 +185,20 @@
         "body": "Hermes is the agent around a model, not the model. Until an AI service is turned on for it in Settings → AI, every request fails. Use a paid service with an API key, or a model you run on a computer with enough memory and a capable graphics card: a model small enough for an ordinary server will not handle tools reliably."
       },
       {
-        "id": "connect-model",
+        "id": "set-up",
         "type": "steps",
-        "title": "Connect a model",
+        "title": "Set it up",
         "steps": [
-          "Open Settings → AI in Suite Manager and add an AI service: its address, its API key and the model to use.",
-          "Turn that service on for Hermes Agent. MOS restarts it with the new model.",
-          "The service must speak the OpenAI chat format, as almost all do. An Anthropic address (https://api.anthropic.com/v1) is recognised, and Hermes then talks to Anthropic's own API directly."
+          "In Hermes Agent's settings in Suite Manager, turn on Sign in with My Own Suite. Hermes's page stays closed until you do, because it comes from a source MOS has not reviewed.",
+          "Open Settings → AI, add an AI service (its address, API key and model) and turn it on for Hermes Agent. The service must speak the OpenAI chat format, as almost all do; an Anthropic address (https://api.anthropic.com/v1) is recognised too.",
+          "Under Settings → AI assistants, Hermes Agent starts with every app at Off. Raise the apps you want it to use.",
+          "Open Hermes Agent. It signs you in with your My Own Suite account."
         ]
       },
       {
         "id": "ask",
         "type": "values",
-        "title": "Where your shortcut sends a question",
+        "title": "Where your phone shortcut sends a question",
         "values": [
           {
             "label": "Address",
@@ -161,10 +229,10 @@
         "body": "The answer is in choices → first item → message → content. To continue one conversation across requests, send the same X-Hermes-Session-Id header with each of them; a new value starts a fresh conversation. The API key is in this app's settings in Suite Manager, shown in developer mode."
       },
       {
-        "id": "tools",
+        "id": "more-tools",
         "type": "note",
-        "title": "What it can reach",
-        "body": "Your MOS apps, within the levels you set for Hermes Agent under Settings → AI assistants, where every app starts at Off. Change them there at any time. Another tool server, such as a home-automation system, goes in as an owner environment variable in developer mode."
+        "title": "Other tool servers",
+        "body": "To let Hermes use something outside MOS, such as a home-automation system, add its MCP server on Hermes's Connections page."
       }
     ]
   },
@@ -173,10 +241,22 @@
     "downtime": "brief",
     "rollback": "not-guaranteed",
     "retired": [
-      { "setup": "mosToolsUrl", "note": "MOS now connects the agent to your apps itself; this address is no longer asked for." },
-      { "setup": "mosToolsToken", "note": "MOS now connects the agent to your apps itself; this token is no longer asked for." },
-      { "setup": "extraToolsUrl", "note": "Another tool server now goes in as an owner environment variable, MCP_<NAME>_URL, in developer mode." },
-      { "setup": "extraToolsToken", "note": "Another tool server's token now goes in as an owner environment variable, MCP_<NAME>_TOKEN, in developer mode." }
+      {
+        "setup": "mosToolsUrl",
+        "note": "MOS now connects the agent to your apps itself; this address is no longer asked for."
+      },
+      {
+        "setup": "mosToolsToken",
+        "note": "MOS now connects the agent to your apps itself; this token is no longer asked for."
+      },
+      {
+        "setup": "extraToolsUrl",
+        "note": "Another tool server is now added on Hermes's own Connections page."
+      },
+      {
+        "setup": "extraToolsToken",
+        "note": "Another tool server's token is now entered on Hermes's own Connections page."
+      }
     ]
   }
 }

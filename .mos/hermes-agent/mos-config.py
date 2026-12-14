@@ -1,11 +1,13 @@
 """Writes the settings MOS owns into Hermes's config.yaml on every start.
 
-Everything else in the file stays as Hermes or the agent left it. Secrets are
+Everything else in the file stays as Hermes, its web app or the agent left it. Secrets are
 written as ${VAR} references, which Hermes expands when it reads the file.
 """
+import ipaddress
 import os
-import re
 import shutil
+import socket
+import struct
 import sys
 from urllib.parse import urlparse
 
@@ -15,9 +17,12 @@ import hermes_yaml as yaml  # noqa: E402  (the image ships ruamel behind this mo
 HOME = os.environ.get("HERMES_HOME", "/opt/data")
 CONFIG = os.path.join(HOME, "config.yaml")
 EXAMPLE = "/opt/hermes/cli-config.yaml.example"
+WEBAPP_PORT = 9120
+# The web app names a server after its key: this one reads "My Own Suite" under Connections.
+SUITE_SERVER = "my_own_suite"
 
-# Shell, files, browser, code, media and outbound web tools stay off: the agent
-# reaches your things only through the tool servers MOS hands it.
+# The agent's own shell, files, browser, code, media and outbound web tools stay off: it
+# reaches your things only through tool servers.
 DISABLED_TOOLSETS = [
     "bot_room", "browser", "catalog", "code_execution", "coding", "computer_use", "cronjob",
     "connections", "debugging", "delegation", "desktop_ui", "discord", "discord_admin",
@@ -25,41 +30,59 @@ DISABLED_TOOLSETS = [
     "terminal", "tts", "video", "video_gen", "vision", "web", "x_search",
 ]
 
-TOOL_SERVER = re.compile(r"^MCP_([A-Z0-9]+)_URL$")
 
-
-# MOS 0.24 passes an optional field left empty as its literal ${config.x} template.
-def value_of(name):
-    value = os.environ.get(name, "").strip()
-    return "" if value.startswith("${") else value
+def env(name):
+    return os.environ.get(name, "").strip()
 
 
 def model_settings():
-    base_url = value_of("MOS_AI_BASE_URL").rstrip("/")
-    model = value_of("MOS_AI_MODEL")
+    base_url = env("MOS_AI_BASE_URL").rstrip("/")
+    model = env("MOS_AI_MODEL")
     if not base_url or not model:
         return None
     if urlparse(base_url).hostname == "api.anthropic.com":
         return {"provider": "anthropic", "default": model}
     settings = {"provider": "custom", "default": model, "base_url": base_url}
-    if value_of("MOS_AI_API_KEY"):
+    if env("MOS_AI_API_KEY"):
         settings["api_key"] = "${MOS_AI_API_KEY}"
     return settings
 
 
-def tool_servers():
-    servers = {}
-    for name in sorted(os.environ):
-        match = TOOL_SERVER.match(name)
-        url = value_of(name)
-        if not match or not url.startswith(("http://", "https://")):
-            continue
-        key = match.group(1)
-        server = {"url": url}
-        if value_of(f"MCP_{key}_TOKEN"):
-            server["headers"] = {"Authorization": "Bearer ${MCP_%s_TOKEN}" % key}
-        servers[key.lower()] = server
-    return servers
+def own_network():
+    """The package network: its web service is the only proxy in front of the web app."""
+    with open("/proc/net/route", encoding="ascii") as routes:
+        next(routes)
+        for line in routes:
+            fields = line.split()
+            destination, mask = (socket.inet_ntoa(struct.pack("<I", int(f, 16))) for f in (fields[1], fields[7]))
+            if destination != "0.0.0.0":
+                return str(ipaddress.ip_network(f"{destination}/{mask}"))
+    return None
+
+
+def apply_tool_server(config):
+    servers = config.get("mcp_servers") or {}
+    for written_by_1_0 in ("mos", "extra"):
+        servers.pop(written_by_1_0, None)
+    if env("MOS_MCP_URL") and env("MOS_MCP_TOKEN"):
+        servers[SUITE_SERVER] = {**(servers.get(SUITE_SERVER) or {}), "url": env("MOS_MCP_URL"),
+                                 "headers": {"Authorization": "Bearer ${MOS_MCP_TOKEN}"}}
+    else:
+        servers.pop(SUITE_SERVER, None)
+    config["mcp_servers"] = servers
+
+
+def apply_webapp(config):
+    config["webapp"] = {**(config.get("webapp") or {}), "enabled": True, "host": "0.0.0.0",
+                        "port": WEBAPP_PORT, "public_url": env("MOS_PUBLIC_URL")}
+    dashboard = config.setdefault("dashboard", {})
+    network = own_network()
+    dashboard["trusted_proxies"] = [network] if network else []
+    oauth = dashboard.setdefault("oauth", {})
+    if env("HERMES_DASHBOARD_OIDC_ISSUER"):
+        oauth["provider"] = "self-hosted"
+    else:
+        oauth.pop("provider", None)
 
 
 def main():
@@ -74,12 +97,13 @@ def main():
     else:
         config.pop("model", None)
     config.setdefault("agent", {})["disabled_toolsets"] = DISABLED_TOOLSETS
-    config["mcp_servers"] = tool_servers()
+    apply_tool_server(config)
+    apply_webapp(config)
     config.setdefault("security", {})["allow_lazy_installs"] = False
     config.setdefault("updates", {})["check"] = False
     config.setdefault("auth", {})["adopt_external_logins"] = False
     config["telemetry"] = {"shared_metrics": {"enabled": False, "send": False}}
-    review = os.environ.get("HERMES_BACKGROUND_REVIEW", "false").strip().lower() == "true"
+    review = env("HERMES_BACKGROUND_REVIEW").lower() == "true"
     config.setdefault("auxiliary", {}).setdefault("background_review", {})["enabled"] = review
 
     with open(CONFIG, "w", encoding="utf-8") as handle:

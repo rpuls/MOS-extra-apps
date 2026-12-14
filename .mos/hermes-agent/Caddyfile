@@ -1,0 +1,16 @@
+{
+	admin off
+	auto_https off
+	servers {
+		trusted_proxies static private_ranges
+	}
+}
+
+:8080 {
+	handle /v1/* {
+		reverse_proxy hermes:8642
+	}
+	handle {
+		reverse_proxy hermes:9120
+	}
+}

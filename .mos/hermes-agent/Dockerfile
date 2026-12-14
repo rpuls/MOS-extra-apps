@@ -1,5 +1,5 @@
-# Hermes Agent v1.0.0, pinned by its multi-architecture index digest (linux/amd64 and linux/arm64).
-FROM nousresearch/hermes-agent@sha256:0e964bd756f03328d591d12e5457259fdc494f014defc800dfe36798f9d392a8
+# Hermes Agent v1.0.4, pinned by its multi-architecture index digest (linux/amd64 and linux/arm64).
+FROM nousresearch/hermes-agent@sha256:d4d5a7ccb8970eb225a094b96e310c3ab72f7ce271d79e9c54e91b5e7bf2bd7b
 
 COPY mos-start /usr/local/bin/mos-start
 COPY mos-config.py /usr/local/bin/mos-config.py

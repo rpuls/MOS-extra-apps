@@ -4,21 +4,37 @@ Installs Hermes Agent on [My Own Suite](https://myownsuite.org) as an external a
 
 **Hermes does nothing without an AI model.** It is the agent loop around a model, not a model. Every answer comes from the AI service the owner turns on for it in Settings → AI; with none, every request fails. That is why this package is a community app and never an official one: an official MOS app works the moment it is installed, without a subscription or hardware it cannot assume.
 
-## Service
+## Services
 
-One service, `hermes`, built from the upstream image `nousresearch/hermes-agent` v1.0.0 pinned by its multi-architecture digest. The image is large (about 4.7 GB: it bundles Chromium, Node and FFmpeg for tools this package switches off) and idles at about 350 MB of memory.
+| Service | Image | Port | Role |
+| --- | --- | --- | --- |
+| `hermes` | `nousresearch/hermes-agent` v1.0.4, pinned by its multi-architecture digest | 8642 (API), 9120 (web app) | The gateway: the agent, its OpenAI-compatible API server and its web app |
+| `web` | `caddy` 2.11.9, pinned by its multi-architecture digest | 8080 | The app's one address: `/v1/*` goes to the API on 8642, everything else to the web app on 9120 |
 
-The container starts as root so the image's s6-overlay init can fix ownership of `/opt/data`, then runs everything as the `hermes` user (UID 10000). `CMD` is `gateway run`: the gateway with only its OpenAI-compatible API server on port 8642, no chat platforms, no web dashboard.
+A service has one routed port, and Hermes serves its API and its web app on two, so `web` puts both behind the single route `hermes`. Only `/v1/*` of the API is reachable from outside; its `/api/sessions`, `/api/jobs` and `/health` stay inside the package network. `web` trusts `X-Forwarded-*` from private addresses only (`trusted_proxies static private_ranges`), so the web app sees the suite's HTTPS.
+
+The `hermes` image is large (about 5 GB: it bundles Chromium, Node and FFmpeg for tools this package switches off) and idles at about 350 MB of memory. The container starts as root so the image's s6-overlay init can fix ownership of `/opt/data`, then runs everything as the `hermes` user (UID 10000). `CMD` is `gateway run`, with no chat platforms.
+
+## Sign-in
+
+The web app signs the owner in with MOS's OpenID Connect provider through Hermes's bundled `self-hosted` provider. The manifest declares `oidc` with the redirect path `/auth/callback`, and projects `${oidc.issuer}`, `${oidc.clientId}` and `${oidc.clientSecret}` as `HERMES_DASHBOARD_OIDC_ISSUER`, `HERMES_DASHBOARD_OIDC_CLIENT_ID` and `HERMES_DASHBOARD_OIDC_CLIENT_SECRET`, which Hermes reads directly. It sends the secret with HTTP Basic and always adds PKCE (`S256`). With one provider, Hermes redirects an unsigned page load straight to it, so opening the app signs the owner in without a click.
+
+MOS signs in only the owner, which matches Hermes's model of one owner per install. Because this package comes from an added source, MOS hands over the sign-in only once the owner turns on **Sign in with My Own Suite** for it. Until then no sign-in provider is configured, Hermes refuses to start the web app listener (it never serves an unauthenticated web app on a non-loopback address), the address answers 502 for pages, and the API on `/v1/*` keeps working.
+
+There is no switch to remove pages from the web app. A signed-in owner gets its terminal and file browser, both inside this container as the `hermes` user, including `/opt/data` with `.env`.
 
 ## Start
 
-`mos-start` runs before the image's own entrypoint and hands over to it as PID 1. It runs `mos-config.py`, which rewrites the keys MOS owns in `/opt/data/config.yaml` on every start and leaves the rest as Hermes left it:
+`mos-start` runs before the image's own entrypoint and hands over to it as PID 1. It runs `mos-config.py`, which rewrites the keys MOS owns in `/opt/data/config.yaml` on every start and leaves the rest as Hermes and its web app left it:
 
 | Key | Value |
 | --- | --- |
-| `model` | From MOS's AI service: `provider: custom` with `base_url`, `default` (the model) and `api_key: ${MOS_AI_API_KEY}`. An `https://api.anthropic.com` address uses Hermes's native `anthropic` provider instead, with the key exported as `ANTHROPIC_API_KEY`. Removed when no AI service is on |
-| `agent.disabled_toolsets` | Everything except `memory`, `session_search` and `todo`: no terminal, files, browser, web search, code execution, media, delegation, skills, scheduled jobs or remote connectors |
-| `mcp_servers` | One entry per `MCP_<NAME>_URL` variable, named `<name>`, with `Authorization: Bearer ${MCP_<NAME>_TOKEN}` when that token is set |
+| `model` | From MOS's AI service: `provider: custom` with `base_url`, `default` (the model) and `api_key: ${MOS_AI_API_KEY}`. An `https://api.anthropic.com` address uses Hermes's native `anthropic` provider instead, with the key exported as `ANTHROPIC_API_KEY`. Removed when no AI service is on, so a model picked in the web app lasts only until the next start |
+| `agent.disabled_toolsets` | Everything except `memory`, `session_search` and `todo`: the agent gets no terminal, files, browser, web search, code execution, media, delegation, skills, scheduled jobs or remote connectors |
+| `mcp_servers.mos` | `${MOS_MCP_URL}` with `Authorization: Bearer ${MOS_MCP_TOKEN}`; removed while those are unset. Other entries, such as servers the owner adds on the web app's MCP page, are left alone |
+| `webapp` | `enabled: true`, `host: 0.0.0.0`, `port: 9120`, `public_url` from `MOS_PUBLIC_URL` |
+| `dashboard.trusted_proxies` | The package network's subnet, read from `/proc/net/route`: `web` is the only proxy in it |
+| `dashboard.oauth.provider` | `self-hosted` while `HERMES_DASHBOARD_OIDC_ISSUER` is set, otherwise removed |
 | `security.allow_lazy_installs` | `false` (also `HERMES_DISABLE_LAZY_INSTALLS=1`): nothing is installed from npm or PyPI at runtime |
 | `updates.check` | `false`: no daily request to the GitHub API. The image never updates itself; a new version is a new package version |
 | `auth.adopt_external_logins` | `false` |
@@ -29,23 +45,25 @@ The container starts as root so the image's s6-overlay init can fix ownership of
 
 | Variable | Value |
 | --- | --- |
-| `API_SERVER_KEY` | Generated at install, 64 hex characters. Required as `Authorization: Bearer` on every API call except `/health` |
+| `API_SERVER_KEY` | Generated at install, 64 hex characters. Required as `Authorization: Bearer` on every `/v1/*` call |
 | `API_SERVER_ENABLED`, `API_SERVER_HOST`, `API_SERVER_PORT` | `true`, `0.0.0.0`, `8642` (set in the Dockerfile) |
 | `MOS_AI_BASE_URL`, `MOS_AI_API_KEY`, `MOS_AI_MODEL` | The AI service the owner chose for this app. Unset while AI is off for it |
-| `MCP_MOS_URL`, `MCP_MOS_TOKEN` | `${mcp.url}` and `${mcp.token}`: the suite's MCP address and the token MOS minted for this app, which declares `assistant`. The app is listed under Settings → AI assistants, every app at Off; what it may do is the levels set there. Unset while the suite has no HTTPS address or the assistant is turned off |
+| `MOS_MCP_URL`, `MOS_MCP_TOKEN` | `${mcp.url}` and `${mcp.token}`: the suite's MCP address and the token MOS minted for this app, which declares `assistant`. The app is listed under Settings → AI assistants, every app at Off; what it may do is the levels set there. Unset while the suite has no HTTPS address or the assistant is turned off |
+| `MOS_PUBLIC_URL` | `${app.scheme}://${app.host}`, the web app's `public_url` |
+| `HERMES_DASHBOARD_OIDC_ISSUER`, `_CLIENT_ID`, `_CLIENT_SECRET` | The app's client of MOS's sign-in. Unset until the owner turns sign-in on |
 
-More tool servers go in as owner environment variables in developer mode, one `MCP_<NAME>_URL` and optional `MCP_<NAME>_TOKEN` pair each. For example, Home Assistant's MCP Server integration: `MCP_HOME_URL` set to `<home assistant>/api/mcp` and `MCP_HOME_TOKEN` to a long-lived access token.
+Another tool server, such as Home Assistant's MCP Server integration, is added on the web app's MCP page, which writes it to `mcp_servers` in `config.yaml` and its token to `/opt/data/.env`.
 
-Version 1.1.0 replaced the four tool-server setup fields with `assistant` and needs MOS 0.25.0. An install that set the second server through `extraToolsUrl` adds it again as `MCP_HOME_URL`/`MCP_HOME_TOKEN` (or another name) after the update.
+Version 1.1.0 replaced the four tool-server setup fields with `assistant` and the web app, and needs MOS 0.25.0. An install that set a second server through `extraToolsUrl` adds it again on the MCP page after the update.
 
 ## API
 
-Every route needs the bearer key. The useful one is `POST /v1/chat/completions` in the OpenAI format; the answer is `choices[0].message.content`. Without an `X-Hermes-Session-Id` header Hermes derives the session from the first message, so send your own id to keep or separate conversations. The server also exposes `/v1/responses`, `/v1/runs`, `/api/sessions` and `/api/jobs` behind the same key; there is no switch to narrow that, so treat the key as full control of the agent.
+`POST /v1/chat/completions` on the app's address, in the OpenAI format, with the bearer key; the answer is `choices[0].message.content`. Without an `X-Hermes-Session-Id` header Hermes derives the session from the first message, so send your own id to keep or separate conversations. `/v1/responses` and `/v1/runs` are reachable too. Conversations made through the API appear in the web app.
 
 ## Volume
 
-`data` at `/opt/data`: `config.yaml`, `.env`, `SOUL.md` (the agent's persona), `state.db` (every conversation, SQLite with full-text search), `memories/MEMORY.md` and `USER.md`, logs and caches.
+`data` at `/opt/data`: `config.yaml`, `.env`, `SOUL.md` (the agent's persona), `state.db` (every conversation, SQLite with full-text search), `memories/MEMORY.md` and `USER.md`, the web app's state, logs and caches.
 
 ## Health
 
-`GET /health` on port 8642, no key: `{"status": "ok", "platform": "hermes-agent", "version": "1.0.0"}`.
+`GET http://hermes:8642/health`, no key: `{"status": "ok", "platform": "hermes-agent", "version": "1.0.4"}`. It reports the gateway, not the web app.
