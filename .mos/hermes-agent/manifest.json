@@ -91,7 +91,7 @@
   ],
   "health": {
     "type": "http",
-    "url": "http://hermes:8642/health"
+    "url": "http://web:8080/health"
   },
   "homepage": {
     "group": "Tools",

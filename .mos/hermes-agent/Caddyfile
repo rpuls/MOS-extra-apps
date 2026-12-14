@@ -7,6 +7,14 @@
 }
 
 :8080 {
+	# MOS's health probe reaches only this routed service, so it passes the gateway's own check through.
+	@health {
+		path /health
+		client_ip private_ranges
+	}
+	handle @health {
+		reverse_proxy hermes:8642
+	}
 	handle /v1/* {
 		reverse_proxy hermes:8642
 	}
@@ -17,7 +25,7 @@
 	# Hermes opens its web app only once a sign-in provider is configured, so until the owner turns on
 	# Sign in with My Own Suite (or while it starts) the page explains that instead of failing.
 	handle_errors 502 503 {
-		@api path /v1/*
+		@api path /v1/* /health
 		handle @api {
 			respond "Hermes Agent is not answering yet." 503
 		}

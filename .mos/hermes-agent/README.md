@@ -11,7 +11,7 @@ Installs Hermes Agent on [My Own Suite](https://myownsuite.org) as an external a
 | `hermes` | `nousresearch/hermes-agent` v1.0.4, pinned by its multi-architecture digest | 8642 (API), 9120 (web app) | The gateway: the agent, its OpenAI-compatible API server and its web app |
 | `web` | `caddy` 2.11.9, pinned by its multi-architecture digest | 8080 | The app's one address: `/v1/*` goes to the API on 8642, everything else to the web app on 9120 |
 
-A service has one routed port, and Hermes serves its API and its web app on two, so `web` puts both behind the single route `hermes`. Only `/v1/*` of the API is reachable from outside; its `/api/sessions`, `/api/jobs` and `/health` stay inside the package network. `web` trusts `X-Forwarded-*` from private addresses only (`trusted_proxies static private_ranges`), so the web app sees the suite's HTTPS.
+A service has one routed port, and Hermes serves its API and its web app on two, so `web` puts both behind the single route `hermes`. Only `/v1/*` of the API is reachable from outside, plus `/health` from private addresses; its `/api/sessions` and `/api/jobs` stay inside the package network. `web` trusts `X-Forwarded-*` from private addresses only (`trusted_proxies static private_ranges`), so the web app sees the suite's HTTPS.
 
 The `hermes` image is large (about 5 GB: it bundles Chromium, Node and FFmpeg for tools this package switches off) and idles at about 350 MB of memory. The container starts as root so the image's s6-overlay init can fix ownership of `/opt/data`, then runs everything as the `hermes` user (UID 10000). `CMD` is `gateway run`, with no chat platforms.
 
@@ -66,4 +66,4 @@ Version 1.1.0 replaced the four tool-server setup fields with `assistant` and th
 
 ## Health
 
-`GET http://hermes:8642/health`, no key: `{"status": "ok", "platform": "hermes-agent", "version": "1.0.4"}`. It reports the gateway, not the web app.
+`GET http://web:8080/health`, no key. MOS probes a package's health through the published port of a routed service, so the check goes through `web`, which forwards `/health` from private addresses to Hermes's own `GET /health` on 8642: `{"status": "ok", "platform": "hermes-agent", "version": "1.0.4"}`, or 503 while the gateway is down. A request from a public address falls through to the web app. It reports the gateway, not the web app.
