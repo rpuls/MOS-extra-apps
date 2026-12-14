@@ -2,12 +2,15 @@
   "manifestVersion": 1,
   "id": "hermes-agent",
   "name": "Hermes Agent",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "appVersion": "1.0.0",
   "minimumMosVersion": "0.25.0",
   "summary": "A personal AI agent on your own server that you talk to from a phone shortcut. It does nothing until you connect an AI model to it.",
   "category": "tools",
-  "architectures": ["amd64", "arm64"],
+  "architectures": [
+    "amd64",
+    "arm64"
+  ],
   "icon": "icon.png",
   "packageFiles": [
     "mos-start",
@@ -30,7 +33,6 @@
       }
     ]
   },
-  "assistant": {},
   "resources": {
     "services": {
       "hermes": {
@@ -40,11 +42,11 @@
           "API_SERVER_KEY": "${secret.apiKey}",
           "MOS_AI_BASE_URL": "${ai.baseUrl}",
           "MOS_AI_API_KEY": "${ai.apiKey}",
-          "MOS_AI_MODEL": "${ai.model}",
-          "MCP_MOS_URL": "${mcp.url}",
-          "MCP_MOS_TOKEN": "${mcp.token}"
+          "MOS_AI_MODEL": "${ai.model}"
         },
-        "volumes": ["data:/opt/data"],
+        "volumes": [
+          "data:/opt/data"
+        ],
         "requires": {
           "cpuCores": 0.1,
           "memoryMb": 400,
@@ -68,7 +70,13 @@
   "catalog": {
     "description": "Hermes Agent is an open-source personal AI agent from Nous Research. You send it a question as text, typically from a phone shortcut that turns your voice into text, and it answers using the tools you connect: the apps in your MOS, and any other tool server you add. It remembers what you tell it and can search your earlier conversations.\n\nHermes is not an AI model, and on its own it can do nothing at all. Every answer comes from an AI model you provide: a paid service with an API key, or a model you run yourself on a computer strong enough to run it. MOS hands it the AI service you choose for it in Settings → AI. Without one, every request fails.\n\nThis package locks Hermes down for a server: no shell, no file access, no web browsing and no code execution, so it reaches your things only through the tool servers you give it. Once installed, Hermes appears under Settings → AI assistants with every app at Off, and you choose there what it may use.",
     "aiFeatures": "Hermes is an AI agent: every answer it gives comes from this AI service, and it does nothing without one.",
-    "tags": ["ai", "assistant", "agent", "voice", "mcp"],
+    "tags": [
+      "ai",
+      "assistant",
+      "agent",
+      "voice",
+      "mcp"
+    ],
     "features": [
       {
         "title": "Needs an AI model to do anything",
@@ -173,10 +181,22 @@
     "downtime": "brief",
     "rollback": "not-guaranteed",
     "retired": [
-      { "setup": "mosToolsUrl", "note": "MOS now connects the agent to your apps itself; this address is no longer asked for." },
-      { "setup": "mosToolsToken", "note": "MOS now connects the agent to your apps itself; this token is no longer asked for." },
-      { "setup": "extraToolsUrl", "note": "Another tool server now goes in as an owner environment variable, MCP_<NAME>_URL, in developer mode." },
-      { "setup": "extraToolsToken", "note": "Another tool server's token now goes in as an owner environment variable, MCP_<NAME>_TOKEN, in developer mode." }
+      {
+        "setup": "mosToolsUrl",
+        "note": "MOS now connects the agent to your apps itself; this address is no longer asked for."
+      },
+      {
+        "setup": "mosToolsToken",
+        "note": "MOS now connects the agent to your apps itself; this token is no longer asked for."
+      },
+      {
+        "setup": "extraToolsUrl",
+        "note": "Another tool server now goes in as an owner environment variable, MCP_<NAME>_URL, in developer mode."
+      },
+      {
+        "setup": "extraToolsToken",
+        "note": "Another tool server's token now goes in as an owner environment variable, MCP_<NAME>_TOKEN, in developer mode."
+      }
     ]
   }
 }
