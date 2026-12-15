@@ -52,6 +52,8 @@ There is no switch to remove pages from the web app. A signed-in owner gets its 
 | `MOS_PUBLIC_URL` | `${app.scheme}://${app.host}`, the web app's `public_url` |
 | `HERMES_DASHBOARD_OIDC_ISSUER`, `_CLIENT_ID`, `_CLIENT_SECRET` | The app's client of MOS's sign-in. Unset until the owner turns sign-in on |
 
+Hermes lists a server's tools when it connects, at start or when `mcp_servers` changes, and MOS does not announce a level change, so a level raised under Settings → AI assistants takes effect at the next restart.
+
 Another tool server, such as Home Assistant's MCP Server integration, is added on the web app's MCP page, which writes it to `mcp_servers` in `config.yaml` and its token to `/opt/data/.env`.
 
 Version 1.1.0 replaced the four tool-server setup fields with `assistant` and the web app, and needs MOS 0.25.0. An install that set a second server through `extraToolsUrl` adds it again on the MCP page after the update.

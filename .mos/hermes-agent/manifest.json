@@ -191,7 +191,7 @@
         "steps": [
           "In Hermes Agent's settings in Suite Manager, turn on Sign in with My Own Suite. Hermes's page stays closed until you do, because it comes from a source MOS has not reviewed.",
           "Open Settings → AI, add an AI service (its address, API key and model) and turn it on for Hermes Agent. The service must speak the OpenAI chat format, as almost all do; an Anthropic address (https://api.anthropic.com/v1) is recognised too.",
-          "Under Settings → AI assistants, Hermes Agent starts with every app at Off. Raise the apps you want it to use.",
+          "Under Settings → AI assistants, Hermes Agent starts with every app at Off. Raise the apps you want it to use, then restart Hermes Agent from its settings: it reads what it may use when it starts.",
           "Open Hermes Agent. It signs you in with your My Own Suite account."
         ]
       },
