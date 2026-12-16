@@ -48,7 +48,7 @@ There is no switch to remove pages from the web app. A signed-in owner gets its 
 
 | Variable | Value |
 | --- | --- |
-| `API_SERVER_KEY` | Generated at install, 64 hex characters. Required as `Authorization: Bearer` on every `/v1/*` call |
+| `API_SERVER_KEY` | From the `apiKey` setup field: 64 hex characters, an `ownerKey`. The install form shows it once to copy, and the app's settings in Suite Manager make a new one, which restarts Hermes with it. Required as `Authorization: Bearer` on every `/v1/*` call |
 | `API_SERVER_ENABLED`, `API_SERVER_HOST`, `API_SERVER_PORT` | `true`, `0.0.0.0`, `8642` (set in the Dockerfile) |
 | `MOS_AI_BASE_URL`, `MOS_AI_API_KEY`, `MOS_AI_MODEL` | The AI service the owner chose for this app. Unset while AI is off for it |
 | `MOS_MCP_URL`, `MOS_MCP_TOKEN` | `${mcp.url}` and `${mcp.token}`: the suite's MCP address and the token MOS minted for this app, which declares `assistant`. The app is listed under Settings → AI assistants, every app at Off; what it may do is the levels set there. Unset while the suite has no HTTPS address or the assistant is turned off |
@@ -59,7 +59,7 @@ Hermes lists a server's tools when it connects, at start or when `mcp_servers` c
 
 Another tool server, such as Home Assistant's MCP Server integration, is added on the web app's MCP page, which writes it to `mcp_servers` in `config.yaml` and its token to `/opt/data/.env`.
 
-Version 1.1.0 replaced the four tool-server setup fields with `assistant` and the web app, and needs MOS 0.25.0. An install that set a second server through `extraToolsUrl` adds it again on the MCP page after the update. Version 1.2.0 added the password sign-in; an install updated from 1.1.0 sets it with **Set a new password** in the app's settings, and until then opens only with Sign in with My Own Suite turned on.
+Version 1.1.0 replaced the four tool-server setup fields with `assistant` and the web app, and needs MOS 0.25.0. An install that set a second server through `extraToolsUrl` adds it again on the MCP page after the update. Version 1.3.0 marks the API key an owner key (MOS 0.25.0), so it can be copied at install and replaced in the app's settings; before, Suite Manager never showed it. Version 1.2.0 added the password sign-in; an install updated from 1.1.0 sets it with **Set a new password** in the app's settings, and until then opens only with Sign in with My Own Suite turned on.
 
 ## API
 

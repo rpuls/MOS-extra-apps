@@ -2,7 +2,7 @@
   "manifestVersion": 1,
   "id": "hermes-agent",
   "name": "Hermes Agent",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "appVersion": "1.0.4",
   "minimumMosVersion": "0.25.0",
   "summary": "A personal AI agent with its own chat page, which you can also talk to from a phone shortcut. It does nothing until you connect an AI model to it.",
@@ -37,12 +37,12 @@
         "label": "API key for your shortcut",
         "required": true,
         "secret": true,
-        "redactedLabel": "Generated at install",
         "generated": {
           "kind": "random",
           "bytes": 32,
           "encoding": "hex"
-        }
+        },
+        "ownerKey": true
       }
     ]
   },
@@ -244,7 +244,7 @@
         "id": "answer",
         "type": "note",
         "title": "Reading the answer and keeping a conversation",
-        "body": "The answer is in choices → first item → message → content. To continue one conversation across requests, send the same X-Hermes-Session-Id header with each of them; a new value starts a fresh conversation. The API key is in this app's settings in Suite Manager, shown in developer mode."
+        "body": "The answer is in choices → first item → message → content. To continue one conversation across requests, send the same X-Hermes-Session-Id header with each of them; a new value starts a fresh conversation. Suite Manager shows the API key once, on the install form. If you did not copy it, make a new one in this app's settings in Suite Manager: the old key then stops working."
       },
       {
         "id": "more-tools",
