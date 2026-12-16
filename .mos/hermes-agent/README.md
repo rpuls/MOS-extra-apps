@@ -17,9 +17,11 @@ The `hermes` image is large (about 5 GB: it bundles Chromium, Node and FFmpeg fo
 
 ## Sign-in
 
-The web app signs the owner in with MOS's OpenID Connect provider through Hermes's bundled `self-hosted` provider. The manifest declares `oidc` with the redirect path `/auth/callback`, and projects `${oidc.issuer}`, `${oidc.clientId}` and `${oidc.clientSecret}` as `HERMES_DASHBOARD_OIDC_ISSUER`, `HERMES_DASHBOARD_OIDC_CLIENT_ID` and `HERMES_DASHBOARD_OIDC_CLIENT_SECRET`, which Hermes reads directly. It sends the secret with HTTP Basic and always adds PKCE (`S256`). With one provider, Hermes redirects an unsigned page load straight to it, so opening the app signs the owner in without a click.
+Hermes never serves its web app on a non-loopback address without a sign-in provider, so the package gives it two.
 
-MOS signs in only the owner, which matches Hermes's model of one owner per install. Because this package comes from an added source, MOS hands over the sign-in only once the owner turns on **Sign in with My Own Suite** for it. Until then no sign-in provider is configured and Hermes refuses to start the web app listener (it never serves an unauthenticated web app on a non-loopback address), while the API on `/v1/*` keeps working. `web` answers a page request it cannot forward with a short page of its own, status 200, that says to turn the sign-in on or wait for Hermes to start; an API request gets 503. The 200 also lets MOS's address check pass at install, which happens before the owner can turn the sign-in on.
+**Password.** The manifest declares `account`: the install asks for a username (the owner's email by default, no spaces) and a password, and MOS hands both once to `/usr/local/bin/mos-account` on stdin, in the `hermes` container. The command waits until the gateway answers on `127.0.0.1:8642/health` (`not-ready` until then, which MOS retries), runs `hermes webapp password --username <name> --password-stdin`, which writes `dashboard.basic_auth` to `config.yaml` with only an scrypt hash and a signing secret, and then `hermes gateway restart --yes`, since the gateway reads the sign-in when it starts. The restart takes about 15 seconds and happens inside the container, under s6. MOS holds the app's address until the command succeeds, so the page opens signed-out at Hermes's login form. **Set a new password** in the app's settings runs the same command and interrupts a turn in progress. Hermes's docs present this provider for LAN or VPN use; it allows 10 attempts a minute per address and keeps a sign-in for 30 days.
+
+**My Own Suite.** The manifest declares `oidc` with the redirect path `/auth/callback`, and projects `${oidc.issuer}`, `${oidc.clientId}` and `${oidc.clientSecret}` as `HERMES_DASHBOARD_OIDC_ISSUER`, `HERMES_DASHBOARD_OIDC_CLIENT_ID` and `HERMES_DASHBOARD_OIDC_CLIENT_SECRET`, which Hermes's bundled `self-hosted` provider reads directly. It sends the secret with HTTP Basic and always adds PKCE (`S256`). Because this package comes from an added source, MOS hands over the sign-in only once the owner turns on **Sign in with My Own Suite** for it; the login form then offers it beside the password. With two providers Hermes does not redirect to either on its own. MOS signs in only the owner, which matches Hermes's model of one owner per install.
 
 There is no switch to remove pages from the web app. A signed-in owner gets its terminal and file browser, both inside this container as the `hermes` user, including `/opt/data` with `.env`.
 
@@ -31,8 +33,9 @@ There is no switch to remove pages from the web app. A signed-in owner gets its 
 | --- | --- |
 | `model` | From MOS's AI service: `provider: custom` with `base_url`, `default` (the model) and `api_key: ${MOS_AI_API_KEY}`. An `https://api.anthropic.com` address uses Hermes's native `anthropic` provider instead, with the key exported as `ANTHROPIC_API_KEY`. Removed when no AI service is on, so a model picked in the web app lasts only until the next start |
 | `agent.disabled_toolsets` | Everything except `memory`, `session_search` and `todo`: the agent gets no terminal, files, browser, web search, code execution, media, delegation, skills, scheduled jobs or remote connectors |
-| `mcp_servers.mos` | `${MOS_MCP_URL}` with `Authorization: Bearer ${MOS_MCP_TOKEN}`; removed while those are unset. Other entries, such as servers the owner adds on the web app's MCP page, are left alone |
+| `mcp_servers.my_own_suite` | `${MOS_MCP_URL}` with `Authorization: Bearer ${MOS_MCP_TOKEN}`; removed while those are unset, along with the `mos` and `extra` entries version 1.0 wrote. The web app names a server after its key, so this one reads My Own Suite. Other entries, such as servers the owner adds on the web app's MCP page, are left alone |
 | `webapp` | `enabled: true`, `host: 0.0.0.0`, `port: 9120`, `public_url` from `MOS_PUBLIC_URL` |
+| `dashboard.basic_auth` | Not touched: written only by `mos-account` |
 | `dashboard.trusted_proxies` | The package network's subnet, read from `/proc/net/route`: `web` is the only proxy in it |
 | `dashboard.oauth.provider` | `self-hosted` while `HERMES_DASHBOARD_OIDC_ISSUER` is set, otherwise removed |
 | `security.allow_lazy_installs` | `false` (also `HERMES_DISABLE_LAZY_INSTALLS=1`): nothing is installed from npm or PyPI at runtime |
@@ -56,7 +59,7 @@ Hermes lists a server's tools when it connects, at start or when `mcp_servers` c
 
 Another tool server, such as Home Assistant's MCP Server integration, is added on the web app's MCP page, which writes it to `mcp_servers` in `config.yaml` and its token to `/opt/data/.env`.
 
-Version 1.1.0 replaced the four tool-server setup fields with `assistant` and the web app, and needs MOS 0.25.0. An install that set a second server through `extraToolsUrl` adds it again on the MCP page after the update.
+Version 1.1.0 replaced the four tool-server setup fields with `assistant` and the web app, and needs MOS 0.25.0. An install that set a second server through `extraToolsUrl` adds it again on the MCP page after the update. Version 1.2.0 added the password sign-in; an install updated from 1.1.0 sets it with **Set a new password** in the app's settings, and until then opens only with Sign in with My Own Suite turned on.
 
 ## API
 
@@ -68,4 +71,4 @@ Version 1.1.0 replaced the four tool-server setup fields with `assistant` and th
 
 ## Health
 
-`GET http://web:8080/health`, no key. MOS probes a package's health through the published port of a routed service, so the check goes through `web`, which forwards `/health` from private addresses to Hermes's own `GET /health` on 8642: `{"status": "ok", "platform": "hermes-agent", "version": "1.0.4"}`, or 503 while the gateway is down. A request from a public address falls through to the web app. It reports the gateway, not the web app.
+`GET http://web:8080/health`, no key. MOS probes a package's health through the published port of a routed service, so the check goes through `web`, which forwards `/health` from private addresses to Hermes's own `GET /health` on 8642: `{"status": "ok", "platform": "hermes-agent", "version": "1.0.4"}`, or 503 while the gateway is down. A request from a public address falls through to the web app. It reports the gateway, not the web app. Any other request `web` cannot forward, such as a page load while the gateway restarts, gets Caddy's own 502.

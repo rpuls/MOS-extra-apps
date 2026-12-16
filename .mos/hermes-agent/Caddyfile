@@ -21,41 +21,4 @@
 	handle {
 		reverse_proxy hermes:9120
 	}
-
-	# Hermes opens its web app only once a sign-in provider is configured, so until the owner turns on
-	# Sign in with My Own Suite (or while it starts) the page explains that instead of failing.
-	handle_errors 502 503 {
-		@api path /v1/* /health
-		handle @api {
-			respond "Hermes Agent is not answering yet." 503
-		}
-		handle {
-			header Content-Type "text/html; charset=utf-8"
-			header Cache-Control "no-store"
-			respond <<HTML
-				<!doctype html>
-				<html lang="en">
-				<head>
-				<meta charset="utf-8">
-				<meta name="viewport" content="width=device-width, initial-scale=1">
-				<title>Hermes Agent</title>
-				<style>
-				body { margin: 0; min-height: 100vh; display: grid; place-items: center; font: 16px/1.5 system-ui, sans-serif; color: #1f2328; background: #f6f6f4; }
-				main { max-width: 34rem; padding: 2rem; }
-				h1 { font-size: 1.4rem; margin: 0 0 .75rem; }
-				p { margin: 0 0 .75rem; }
-				@media (prefers-color-scheme: dark) { body { color: #e6e6e6; background: #17181a; } }
-				</style>
-				</head>
-				<body>
-				<main>
-				<h1>Hermes Agent is not open yet</h1>
-				<p>Hermes opens its page only to someone who has signed in. Turn on <strong>Sign in with My Own Suite</strong> in Hermes Agent's settings in Suite Manager, then reload this page.</p>
-				<p>If it is already on, Hermes is still starting. Wait a minute and reload.</p>
-				</main>
-				</body>
-				</html>
-				HTML 200
-		}
-	}
 }

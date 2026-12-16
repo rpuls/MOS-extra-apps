@@ -2,7 +2,7 @@
   "manifestVersion": 1,
   "id": "hermes-agent",
   "name": "Hermes Agent",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "appVersion": "1.0.4",
   "minimumMosVersion": "0.25.0",
   "summary": "A personal AI agent with its own chat page, which you can also talk to from a phone shortcut. It does nothing until you connect an AI model to it.",
@@ -15,6 +15,7 @@
   "packageFiles": [
     "mos-start",
     "mos-config.py",
+    "mos-account",
     "Caddyfile",
     "screenshots/chat.png",
     "screenshots/shortcut.png",
@@ -23,6 +24,13 @@
   ],
   "setup": {
     "fields": [
+      {
+        "id": "username",
+        "type": "text",
+        "label": "Hermes username",
+        "required": true,
+        "default": "${owner.email}"
+      },
       {
         "id": "apiKey",
         "type": "password",
@@ -37,6 +45,16 @@
         }
       }
     ]
+  },
+  "account": {
+    "service": "hermes",
+    "command": [
+      "/usr/local/bin/mos-account"
+    ],
+    "username": {
+      "field": "username",
+      "pattern": "\\S{1,128}"
+    }
   },
   "assistant": {},
   "oidc": {
@@ -100,7 +118,7 @@
     "icon": "hermes"
   },
   "catalog": {
-    "description": "Hermes Agent is an open-source personal AI agent from Nous Research. Chat with it on its own page, or send it a question from a phone shortcut that turns your voice into text. It answers using the apps in your MOS that you let it use, remembers what you tell it, and can search your earlier conversations.\n\nHermes is not an AI model, and on its own it can do nothing at all. Every answer comes from an AI model you provide: a paid service with an API key, or a model you run yourself on a computer strong enough to run it. MOS hands it the AI service you choose for it in Settings → AI. Without one, every request fails.\n\nYou sign in to Hermes with your My Own Suite account; it has no password of its own. The agent itself has no shell, file access, web browsing or code execution: it reaches your things only through tools. Hermes's web app does include a terminal and a file browser for you, inside the app's own container, once you have signed in.",
+    "description": "Hermes Agent is an open-source personal AI agent from Nous Research. Chat with it on its own page, or send it a question from a phone shortcut that turns your voice into text. It answers using the apps in your MOS that you let it use, remembers what you tell it, and can search your earlier conversations.\n\nHermes is not an AI model, and on its own it can do nothing at all. Every answer comes from an AI model you provide: a paid service with an API key, or a model you run yourself on a computer strong enough to run it. MOS hands it the AI service you choose for it in Settings → AI. Without one, every request fails.\n\nYou choose a username and password for Hermes when you install it. Once you turn on Sign in with My Own Suite, its sign-in page also offers your My Own Suite account. MOS keeps no copy of the password: Hermes stores only a hash of it. The agent itself has no shell, file access, web browsing or code execution: it reaches your things only through tools. Hermes's web app does include a terminal and a file browser for you, inside the app's own container, once you have signed in.",
     "aiFeatures": "Hermes is an AI agent: every answer it gives comes from this AI service, and it does nothing without one.",
     "tags": [
       "ai",
@@ -116,7 +134,7 @@
       },
       {
         "title": "Its own chat page",
-        "body": "Open it and you are signed in with your My Own Suite account. Every conversation is kept, including the ones from your phone."
+        "body": "Sign in with the password you chose at install, or with your My Own Suite account once you turn that on. Every conversation is kept, including the ones from your phone."
       },
       {
         "title": "Talk to it from your phone",
@@ -176,7 +194,7 @@
   },
   "onboarding": {
     "title": "Getting Hermes to answer",
-    "summary": "Turn on sign-in, connect an AI model, and choose which apps Hermes may use. Then chat with it here or from a phone shortcut.",
+    "summary": "Connect an AI model and choose which apps Hermes may use. Then chat with it here or from a phone shortcut.",
     "sections": [
       {
         "id": "needs-a-model",
@@ -189,10 +207,10 @@
         "type": "steps",
         "title": "Set it up",
         "steps": [
-          "In Hermes Agent's settings in Suite Manager, turn on Sign in with My Own Suite. Hermes's page stays closed until you do, because it comes from a source MOS has not reviewed.",
           "Open Settings → AI, add an AI service (its address, API key and model) and turn it on for Hermes Agent. The service must speak the OpenAI chat format, as almost all do; an Anthropic address (https://api.anthropic.com/v1) is recognised too.",
           "Under Settings → AI assistants, Hermes Agent starts with every app at Off. Raise the apps you want it to use, then restart Hermes Agent from its settings: it reads what it may use when it starts.",
-          "Open Hermes Agent. It signs you in with your My Own Suite account."
+          "Open Hermes Agent and sign in with the username and password you chose at install.",
+          "To sign in with your My Own Suite account instead, turn on Sign in with My Own Suite in Hermes Agent's settings in Suite Manager. It starts off because Hermes comes from a source MOS has not reviewed."
         ]
       },
       {

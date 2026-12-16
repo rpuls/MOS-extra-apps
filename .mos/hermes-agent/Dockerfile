@@ -3,8 +3,9 @@ FROM nousresearch/hermes-agent@sha256:d4d5a7ccb8970eb225a094b96e310c3ab72f7ce271
 
 COPY mos-start /usr/local/bin/mos-start
 COPY mos-config.py /usr/local/bin/mos-config.py
-RUN sed -i 's/\r$//' /usr/local/bin/mos-start /usr/local/bin/mos-config.py \
-    && chmod 0755 /usr/local/bin/mos-start
+COPY mos-account /usr/local/bin/mos-account
+RUN sed -i 's/\r$//' /usr/local/bin/mos-start /usr/local/bin/mos-config.py /usr/local/bin/mos-account \
+    && chmod 0755 /usr/local/bin/mos-start /usr/local/bin/mos-account
 
 ENV API_SERVER_ENABLED=true \
     API_SERVER_HOST=0.0.0.0 \

@@ -1,0 +1,74 @@
+#!/opt/hermes/.venv/bin/python
+"""MOS account command: one JSON line {username, email, password} on stdin.
+
+Sets the web app's own sign-in with Hermes's `webapp password` command, which keeps only an
+scrypt hash in config.yaml, then restarts the gateway, which reads the sign-in when it starts.
+"""
+import json
+import os
+import subprocess
+import sys
+import time
+import urllib.request
+
+HERMES = "/opt/hermes/bin/hermes"
+CONFIG = os.path.join(os.environ.get("HERMES_HOME", "/opt/data"), "config.yaml")
+GATEWAY_HEALTH = "http://127.0.0.1:8642/health"
+
+
+def answer(**fields):
+    print(json.dumps(fields))
+    sys.exit(0 if "result" in fields else 1)
+
+
+def gateway_answers(within_seconds=60):
+    deadline = time.monotonic() + within_seconds
+    while time.monotonic() < deadline:
+        try:
+            with urllib.request.urlopen(GATEWAY_HEALTH, timeout=5) as response:
+                if response.status == 200:
+                    return True
+        except OSError:
+            pass
+        time.sleep(2)
+    return False
+
+
+def had_password():
+    try:
+        with open(CONFIG, encoding="utf-8") as handle:
+            return "password_hash:" in handle.read()
+    except OSError:
+        return False
+
+
+def main():
+    try:
+        request = json.loads(sys.stdin.readline())
+    except ValueError:
+        answer(error="failed", detail="no input")
+    password = request.get("password") or ""
+    username = (request.get("username") or request.get("email") or "").strip() or "admin"
+    if not password:
+        answer(error="password-rejected", detail="password is empty")
+    if any(ch.isspace() for ch in username):
+        answer(error="username-rejected", detail="the username cannot contain spaces")
+
+    # Restarting a gateway that has not started yet would start a second one beside it.
+    if not gateway_answers():
+        answer(error="not-ready", detail="the gateway is not answering yet")
+
+    existed = had_password()
+    stored = subprocess.run([HERMES, "webapp", "password", "--username", username, "--password-stdin"],
+                            input=(password + "\n").encode(), capture_output=True, timeout=60)
+    if stored.returncode != 0:
+        answer(error="failed", detail=stored.stderr.decode(errors="replace").strip()[-300:] or "Hermes refused the password")
+
+    restarted = subprocess.run([HERMES, "gateway", "restart", "--yes"], capture_output=True, timeout=90)
+    if restarted.returncode != 0:
+        answer(error="failed", detail=restarted.stderr.decode(errors="replace").strip()[-300:] or "the gateway did not restart")
+    answer(result="updated" if existed else "created")
+
+
+if __name__ == "__main__":
+    main()
