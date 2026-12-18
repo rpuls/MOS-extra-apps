@@ -6,6 +6,10 @@ COPY mos-config.py /usr/local/bin/mos-config.py
 COPY mos-account /usr/local/bin/mos-account
 RUN sed -i 's/\r$//' /usr/local/bin/mos-start /usr/local/bin/mos-config.py /usr/local/bin/mos-account \
     && chmod 0755 /usr/local/bin/mos-start /usr/local/bin/mos-account
+# Hermes hardcodes its OIDC provider's name, which its sign-in button shows; MOS is that provider.
+RUN provider=/opt/hermes/plugins/dashboard_auth/self_hosted/__init__.py \
+    && sed -i 's/display_name = "Self-Hosted OIDC"/display_name = "My Own Suite"/' "$provider" \
+    && grep -q 'display_name = "My Own Suite"' "$provider"
 
 ENV API_SERVER_ENABLED=true \
     API_SERVER_HOST=0.0.0.0 \
