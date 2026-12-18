@@ -48,18 +48,18 @@ There is no switch to remove pages from the web app. A signed-in owner gets its 
 
 | Variable | Value |
 | --- | --- |
-| `API_SERVER_KEY` | From the `apiKey` setup field: 64 hex characters, an `ownerKey`. The install form shows it once to copy, and the app's settings in Suite Manager make a new one, which restarts Hermes with it. Required as `Authorization: Bearer` on every `/v1/*` call |
+| `API_SERVER_KEY` | From the `apiKey` setup field: 64 hex characters, an `ownerKey`, so it exists only once the owner makes one, in the install form or later in the app's settings, which also replace or remove it and restart Hermes. Required as `Authorization: Bearer` on every `/v1/*` call. Unset until then: `mos-start` binds the API to `127.0.0.1`, under the key the image generates into `/opt/data/.env` for its own jobs, so `/v1/*` from outside gets Caddy's 502. When set, `mos-start` deletes that generated line first, because `.env` overrides the environment |
 | `API_SERVER_ENABLED`, `API_SERVER_HOST`, `API_SERVER_PORT` | `true`, `0.0.0.0`, `8642` (set in the Dockerfile) |
 | `MOS_AI_BASE_URL`, `MOS_AI_API_KEY`, `MOS_AI_MODEL` | The AI service the owner chose for this app. Unset while AI is off for it |
 | `MOS_MCP_URL`, `MOS_MCP_TOKEN` | `${mcp.url}` and `${mcp.token}`: the suite's MCP address and the token MOS minted for this app, which declares `assistant`. The app is listed under Settings → AI assistants, every app at Off; what it may do is the levels set there. Unset while the suite has no HTTPS address or the assistant is turned off |
 | `MOS_PUBLIC_URL` | `${app.scheme}://${app.host}`, the web app's `public_url` |
 | `HERMES_DASHBOARD_OIDC_ISSUER`, `_CLIENT_ID`, `_CLIENT_SECRET` | The app's client of MOS's sign-in. Unset until the owner turns sign-in on |
 
-Hermes lists a server's tools when it connects, at start or when `mcp_servers` changes, and MOS does not announce a level change, so a level raised under Settings → AI assistants takes effect at the next restart.
+Hermes refreshes a server's tools when the server announces `notifications/tools/list_changed`, which MOS sends when the owner changes what an assistant may use, so a level raised under Settings → AI assistants reaches Hermes without a restart.
 
 Another tool server, such as Home Assistant's MCP Server integration, is added on the web app's MCP page, which writes it to `mcp_servers` in `config.yaml` and its token to `/opt/data/.env`.
 
-Version 1.1.0 replaced the four tool-server setup fields with `assistant` and the web app, and needs MOS 0.25.0. An install that set a second server through `extraToolsUrl` adds it again on the MCP page after the update. Version 1.3.0 marks the API key an owner key (MOS 0.25.0), so it can be copied at install and replaced in the app's settings; before, Suite Manager never showed it. Version 1.2.0 added the password sign-in; an install updated from 1.1.0 sets it with **Set a new password** in the app's settings, and until then opens only with Sign in with My Own Suite turned on.
+Version 1.1.0 replaced the four tool-server setup fields with `assistant` and the web app, and needs MOS 0.25.0. An install that set a second server through `extraToolsUrl` adds it again on the MCP page after the update. Version 1.3.0 marks the API key an owner key (MOS 0.25.0), so it can be copied at install and replaced in the app's settings; before, Suite Manager never showed it. Version 1.3.2 asks for no key at install and keeps the API inside the container until the owner makes one; an install updated from an earlier version keeps its key. Version 1.2.0 added the password sign-in; an install updated from 1.1.0 sets it with **Set a new password** in the app's settings, and until then opens only with Sign in with My Own Suite turned on.
 
 ## API
 
@@ -71,4 +71,4 @@ Version 1.1.0 replaced the four tool-server setup fields with `assistant` and th
 
 ## Health
 
-`GET http://web:8080/health`, no key. MOS probes a package's health through the published port of a routed service, so the check goes through `web`, which forwards `/health` from private addresses to Hermes's own `GET /health` on 8642: `{"status": "ok", "platform": "hermes-agent", "version": "1.0.4"}`, or 503 while the gateway is down. A request from a public address falls through to the web app. It reports the gateway, not the web app. Any other request `web` cannot forward, such as a page load while the gateway restarts, gets Caddy's own 502.
+`GET http://web:8080/health`, no key. MOS probes a package's health through the published port of a routed service, so the check goes through `web`, which forwards `/health` from private addresses to the web app's public `GET /api/status` on 9120, since the API on 8642 listens only inside the container while there is no API key. It answers 200 with `gateway_running` and `gateway_state` once the web app is up, which needs a sign-in method: MOS's sign-in, which this package always receives, or the password. A request from a public address falls through to the web app. Any other request `web` cannot forward, such as a page load while the gateway restarts, gets Caddy's own 502.

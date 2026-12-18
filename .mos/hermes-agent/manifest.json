@@ -34,8 +34,8 @@
       {
         "id": "apiKey",
         "type": "password",
-        "label": "API key for your shortcut",
-        "required": true,
+        "label": "API key",
+        "required": false,
         "secret": true,
         "generated": {
           "kind": "random",
@@ -208,7 +208,7 @@
         "title": "Set it up",
         "steps": [
           "Open Settings → AI, add an AI service (its address, API key and model) and turn it on for Hermes Agent. The service must speak the OpenAI chat format, as almost all do; an Anthropic address (https://api.anthropic.com/v1) is recognised too.",
-          "Under Settings → AI assistants, Hermes Agent starts with every app at Off. Raise the apps you want it to use, then restart Hermes Agent from its settings: it reads what it may use when it starts.",
+          "Under Settings → AI assistants, Hermes Agent starts with every app at Off. Raise the apps you want it to use; Hermes picks up the change by itself.",
           "Open Hermes Agent and sign in with the username and password you chose at install, or with your My Own Suite account. Both open the same account."
         ]
       },
@@ -229,7 +229,7 @@
           },
           {
             "label": "Header",
-            "value": "Authorization: Bearer <API key for your shortcut>",
+            "value": "Authorization: Bearer <API key>",
             "copy": true
           },
           {
@@ -243,7 +243,7 @@
         "id": "answer",
         "type": "note",
         "title": "Reading the answer and keeping a conversation",
-        "body": "The answer is in choices → first item → message → content. To continue one conversation across requests, send the same X-Hermes-Session-Id header with each of them; a new value starts a fresh conversation. Suite Manager shows the API key once, on the install form. If you did not copy it, make a new one in this app's settings in Suite Manager: the old key then stops working."
+        "body": "The answer is in choices → first item → message → content. To continue one conversation across requests, send the same X-Hermes-Session-Id header with each of them; a new value starts a fresh conversation. Hermes has no API key until you make one, in the install form or later in this app's settings in Suite Manager, and its API stays closed until then. MOS shows a key once to copy. Making a new one stops the old one, and removing it closes the API again."
       },
       {
         "id": "more-tools",

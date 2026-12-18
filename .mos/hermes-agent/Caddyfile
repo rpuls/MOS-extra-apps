@@ -7,13 +7,15 @@
 }
 
 :8080 {
-	# MOS's health probe reaches only this routed service, so it passes the gateway's own check through.
+	# MOS's health probe reaches only this routed service; the web app's public status answers it,
+	# since the API listens only inside the container until the owner makes an API key.
 	@health {
 		path /health
 		client_ip private_ranges
 	}
 	handle @health {
-		reverse_proxy hermes:8642
+		rewrite * /api/status
+		reverse_proxy hermes:9120
 	}
 	handle /v1/* {
 		reverse_proxy hermes:8642

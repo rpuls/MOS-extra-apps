@@ -4,5 +4,12 @@ set -e
 case "$MOS_AI_BASE_URL" in
   https://api.anthropic.com*) export ANTHROPIC_API_KEY="$MOS_AI_API_KEY" ;;
 esac
+# Without the owner's key the API stays on loopback, under the key the image keeps in .env for its
+# own jobs; with it, that kept key goes, since .env would override the owner's.
+if [ -n "$API_SERVER_KEY" ]; then
+  sed -i '/^API_SERVER_KEY=/d' "${HERMES_HOME:-/opt/data}/.env" 2>/dev/null || true
+else
+  export API_SERVER_HOST=127.0.0.1
+fi
 /opt/hermes/.venv/bin/python /usr/local/bin/mos-config.py
 exec /opt/hermes/docker/entrypoint-dispatch.sh "$@"
