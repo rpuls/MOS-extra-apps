@@ -13,7 +13,7 @@ Installs Hermes Agent on [My Own Suite](https://myownsuite.org) as an external a
 
 A service has one routed port, and Hermes serves its API and its web app on two, so `web` puts both behind the single route `hermes`. Only `/v1/*` of the API is reachable from outside, plus `/health` from private addresses; its `/api/sessions` and `/api/jobs` stay inside the package network. `web` trusts `X-Forwarded-*` from private addresses only (`trusted_proxies static private_ranges`), so the web app sees the suite's HTTPS.
 
-The `hermes` image is large (about 5 GB: it bundles Chromium, Node and FFmpeg for tools this package switches off) and idles at about 350 MB of memory. The container starts as root so the image's s6-overlay init can fix ownership of `/opt/data`, then runs everything as the `hermes` user (UID 10000). `CMD` is `gateway run`, with no chat platforms.
+The `hermes` image is large (about 5.6 GB: it bundles Chromium, Node and FFmpeg, and the package adds about 620 MB of provider SDKs) and idles at about 350 MB of memory. The container starts as root so the image's s6-overlay init can fix ownership of `/opt/data`, then runs everything as the `hermes` user (UID 10000). `CMD` is `gateway run`, with no chat platforms.
 
 ## Sign-in
 
@@ -23,28 +23,26 @@ Hermes never serves its web app on a non-loopback address without a sign-in prov
 
 **My Own Suite.** The manifest declares `oidc` with the redirect path `/auth/callback`, and projects `${oidc.issuer}`, `${oidc.clientId}` and `${oidc.clientSecret}` as `HERMES_DASHBOARD_OIDC_ISSUER`, `HERMES_DASHBOARD_OIDC_CLIENT_ID` and `HERMES_DASHBOARD_OIDC_CLIENT_SECRET`, which Hermes's bundled `self-hosted` provider reads directly. It sends the secret with HTTP Basic and always adds PKCE (`S256`). MOS hands over the sign-in for every install, whatever the source, so the login form always offers it beside the password. With two providers Hermes does not redirect to either on its own. MOS signs in only the owner, which matches Hermes's model of one owner per install.
 
-The `web` proxy refuses the web app's switch for every toolset except `memory`, `session_search` and `todo` with a 403, because `mos-config.py` would undo it at the next start: the page then reports that the toggle failed instead of flipping back silently. A provider or key chosen under a toolset's settings still saves.
-
 There is no switch to remove pages from the web app. A signed-in owner gets its terminal and file browser, both inside this container as the `hermes` user, including `/opt/data` with `.env`.
 
 ## Start
 
-`mos-start` runs before the image's own entrypoint and hands over to it as PID 1. It runs `mos-config.py`, which rewrites the keys MOS owns in `/opt/data/config.yaml` on every start and leaves the rest as Hermes and its web app left it:
+`mos-start` runs before the image's own entrypoint and hands over to it as PID 1. It runs `mos-config.py`, which rewrites the keys MOS owns in `/opt/data/config.yaml` on every start and leaves the rest as Hermes and its web app left it. A key the web app can change is never forced back: it is written at the first start, or when the matching MOS setting changes, and the web app owns it after that.
 
 | Key | Value |
 | --- | --- |
-| `model` | From MOS's AI service: `provider: custom` with `base_url`, `default` (the model) and `api_key: ${MOS_AI_API_KEY}`. An `https://api.anthropic.com` address uses Hermes's native `anthropic` provider instead, with the key exported as `ANTHROPIC_API_KEY`. Removed when no AI service is on, so a model picked in the web app lasts only until the next start |
-| `agent.disabled_toolsets` | Everything except `memory`, `session_search` and `todo`: the agent gets no terminal, files, browser, web search, code execution, media, delegation, skills, scheduled jobs or remote connectors. With `webSearch` on, `web` is lifted along with `coding`, `debugging`, `safe` and `search`, since Hermes strips a tool that any disabled toolset holds; that frees only `web_search` and `web_extract` beyond the three. `web` is then also added to a saved `platform_toolsets.cli` |
+| `model` | From MOS's AI service: `provider: custom` with `base_url`, `default` (the model) and `api_key: ${MOS_AI_API_KEY}`. An `https://api.anthropic.com` address uses Hermes's native `anthropic` provider instead, with the key exported as `ANTHROPIC_API_KEY`. Written only when the AI service MOS hands over differs from the one recorded in `/opt/data/mos-applied-model.json`, so a model picked in the web app, such as a ChatGPT sign-in or a local model, lasts until the owner changes the service in Settings → AI. Turning the service off removes the model only if it is still the one MOS wrote |
+| `platform_toolsets.cli` | The web app's Actions switches, which the owner owns. A new install starts with `clarify`, `memory`, `session_search`, `todo` and `web`. Versions before 1.5.0 forced a list into `agent.disabled_toolsets`, which Hermes applies after the switches, so a switch turned on did nothing; the first start of 1.5.0 recognises that list, writes what it left on (plus `web` if it was lifted) as `platform_toolsets.cli` and deletes it. The Dockerfile makes Hermes's `_get_platform_tools` (`tools/toolsets.py`) resolve `api_server` as `cli`, so the API and the phone shortcut get the same actions as the chat, read on each request |
 | `mcp_servers.my_own_suite` | `${MOS_MCP_URL}` with `Authorization: Bearer ${MOS_MCP_TOKEN}`; removed while those are unset, along with the `mos` and `extra` entries version 1.0 wrote. The web app names a server after its key, so this one reads My Own Suite. Other entries, such as servers the owner adds on the web app's MCP page, are left alone |
 | `webapp` | `enabled: true`, `host: 0.0.0.0`, `port: 9120`, `public_url` from `MOS_PUBLIC_URL` |
 | `dashboard.basic_auth` | Not touched: written only by `mos-account` |
 | `dashboard.trusted_proxies` | The package network's subnet, read from `/proc/net/route`: `web` is the only proxy in it |
 | `dashboard.oauth.provider` | `self-hosted` while `HERMES_DASHBOARD_OIDC_ISSUER` is set, otherwise removed |
-| `security.allow_lazy_installs` | `false` (also `HERMES_DISABLE_LAZY_INSTALLS=1`): nothing is installed from npm or PyPI at runtime |
-| `updates.check` | `false`: no daily request to the GitHub API. The image never updates itself; a new version is a new package version |
+| `security.allow_lazy_installs` | `false` (also `HERMES_DISABLE_LAZY_INSTALLS=1`): Hermes would otherwise install a provider's SDK on first use into the data volume, as a full copy of its venv. The Dockerfile installs those SDKs from Hermes's own `uv.lock` instead: edge-tts, ElevenLabs, Mistral, Piper, local Whisper, the DuckDuckGo, Exa, Firecrawl and Parallel search clients, PDF extraction, the SMS, Teams and Feishu connectors and the Daytona, Modal and Vercel sandboxes. The web app's Local models page still downloads its llama.cpp build and models into `/opt/data` |
+| `updates.check` | `false` at the first start: no daily request to the GitHub API. The web app says updates are managed outside it; a new version is a new package version |
 | `auth.adopt_external_logins` | `false` |
-| `telemetry.shared_metrics` | `enabled: false`, `send: false` |
-| `auxiliary.background_review.enabled` | `false`, unless `HERMES_BACKGROUND_REVIEW=true`: the post-turn review that saves memories costs a second model call per turn |
+| `telemetry.shared_metrics` | `enabled: false`, `send: false` at the first start. The web app asks whether to share usage statistics and keeps the answer |
+| `auxiliary.background_review.enabled` | `false` at the first start: the post-turn review that saves memories costs a second model call per turn |
 
 ## Environment
 
@@ -55,14 +53,13 @@ There is no switch to remove pages from the web app. A signed-in owner gets its 
 | `MOS_AI_BASE_URL`, `MOS_AI_API_KEY`, `MOS_AI_MODEL` | The AI service the owner chose for this app. Unset while AI is off for it |
 | `MOS_MCP_URL`, `MOS_MCP_TOKEN` | `${mcp.url}` and `${mcp.token}`: the suite's MCP address and the token MOS minted for this app, which declares `assistant`. The app is listed under Settings → AI assistants, every app at Off; what it may do is the levels set there. Unset while the suite has no HTTPS address or the assistant is turned off |
 | `MOS_PUBLIC_URL` | `${app.scheme}://${app.host}`, the web app's `public_url` |
-| `MOS_WEB_SEARCH` | From the `webSearch` setup field, `true` or `false` (default). `true` lets `mos-config.py` lift the web toolsets; searches then go to OpenAI's server-side search under a signed-in `openai-codex` model, or to Hermes's keyless fallback (Exa, Parallel, Firecrawl, Keenable public endpoints) |
 | `HERMES_DASHBOARD_OIDC_ISSUER`, `_CLIENT_ID`, `_CLIENT_SECRET` | The app's client of MOS's sign-in. Unset until the owner turns sign-in on |
 
 Hermes refreshes a server's tools when the server announces `notifications/tools/list_changed`, which MOS sends when the owner changes what an assistant may use, so a level raised under Settings → AI assistants reaches Hermes without a restart.
 
 Another tool server, such as Home Assistant's MCP Server integration, is added on the web app's MCP page, which writes it to `mcp_servers` in `config.yaml` and its token to `/opt/data/.env`.
 
-Version 1.1.0 replaced the four tool-server setup fields with `assistant` and the web app, and needs MOS 0.25.0. An install that set a second server through `extraToolsUrl` adds it again on the MCP page after the update. Version 1.3.0 marks the API key an owner key (MOS 0.25.0), so it can be copied at install and replaced in the app's settings; before, Suite Manager never showed it. Version 1.3.2 asks for no key at install and keeps the API inside the container until the owner makes one; an install updated from an earlier version keeps its key. Version 1.4.0 adds the `webSearch` setting, off by default, and the refusal of locked toolset switches. Version 1.2.0 added the password sign-in; an install updated from 1.1.0 sets it with **Set a new password** in the app's settings, and until then opens only with Sign in with My Own Suite turned on.
+Version 1.1.0 replaced the four tool-server setup fields with `assistant` and the web app, and needs MOS 0.25.0. An install that set a second server through `extraToolsUrl` adds it again on the MCP page after the update. Version 1.3.0 marks the API key an owner key (MOS 0.25.0), so it can be copied at install and replaced in the app's settings; before, Suite Manager never showed it. Version 1.3.2 asks for no key at install and keeps the API inside the container until the owner makes one; an install updated from an earlier version keeps its key. Version 1.4.0 added a `webSearch` setting; 1.5.0 retires it, gives every Actions switch back to the web app, keeps a model picked there across restarts, and bakes the provider SDKs into the image. Version 1.2.0 added the password sign-in; an install updated from 1.1.0 sets it with **Set a new password** in the app's settings, and until then opens only with Sign in with My Own Suite turned on.
 
 ## API
 
