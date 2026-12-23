@@ -23,6 +23,8 @@ Hermes never serves its web app on a non-loopback address without a sign-in prov
 
 **My Own Suite.** The manifest declares `oidc` with the redirect path `/auth/callback`, and projects `${oidc.issuer}`, `${oidc.clientId}` and `${oidc.clientSecret}` as `HERMES_DASHBOARD_OIDC_ISSUER`, `HERMES_DASHBOARD_OIDC_CLIENT_ID` and `HERMES_DASHBOARD_OIDC_CLIENT_SECRET`, which Hermes's bundled `self-hosted` provider reads directly. It sends the secret with HTTP Basic and always adds PKCE (`S256`). MOS hands over the sign-in for every install, whatever the source, so the login form always offers it beside the password. With two providers Hermes does not redirect to either on its own. MOS signs in only the owner, which matches Hermes's model of one owner per install.
 
+The `web` proxy refuses the web app's switch for every toolset except `memory`, `session_search` and `todo` with a 403, because `mos-config.py` would undo it at the next start: the page then reports that the toggle failed instead of flipping back silently. A provider or key chosen under a toolset's settings still saves.
+
 There is no switch to remove pages from the web app. A signed-in owner gets its terminal and file browser, both inside this container as the `hermes` user, including `/opt/data` with `.env`.
 
 ## Start
@@ -32,7 +34,7 @@ There is no switch to remove pages from the web app. A signed-in owner gets its 
 | Key | Value |
 | --- | --- |
 | `model` | From MOS's AI service: `provider: custom` with `base_url`, `default` (the model) and `api_key: ${MOS_AI_API_KEY}`. An `https://api.anthropic.com` address uses Hermes's native `anthropic` provider instead, with the key exported as `ANTHROPIC_API_KEY`. Removed when no AI service is on, so a model picked in the web app lasts only until the next start |
-| `agent.disabled_toolsets` | Everything except `memory`, `session_search` and `todo`: the agent gets no terminal, files, browser, web search, code execution, media, delegation, skills, scheduled jobs or remote connectors |
+| `agent.disabled_toolsets` | Everything except `memory`, `session_search` and `todo`: the agent gets no terminal, files, browser, web search, code execution, media, delegation, skills, scheduled jobs or remote connectors. With `webSearch` on, `web` is lifted along with `coding`, `debugging`, `safe` and `search`, since Hermes strips a tool that any disabled toolset holds; that frees only `web_search` and `web_extract` beyond the three. `web` is then also added to a saved `platform_toolsets.cli` |
 | `mcp_servers.my_own_suite` | `${MOS_MCP_URL}` with `Authorization: Bearer ${MOS_MCP_TOKEN}`; removed while those are unset, along with the `mos` and `extra` entries version 1.0 wrote. The web app names a server after its key, so this one reads My Own Suite. Other entries, such as servers the owner adds on the web app's MCP page, are left alone |
 | `webapp` | `enabled: true`, `host: 0.0.0.0`, `port: 9120`, `public_url` from `MOS_PUBLIC_URL` |
 | `dashboard.basic_auth` | Not touched: written only by `mos-account` |
@@ -53,13 +55,14 @@ There is no switch to remove pages from the web app. A signed-in owner gets its 
 | `MOS_AI_BASE_URL`, `MOS_AI_API_KEY`, `MOS_AI_MODEL` | The AI service the owner chose for this app. Unset while AI is off for it |
 | `MOS_MCP_URL`, `MOS_MCP_TOKEN` | `${mcp.url}` and `${mcp.token}`: the suite's MCP address and the token MOS minted for this app, which declares `assistant`. The app is listed under Settings → AI assistants, every app at Off; what it may do is the levels set there. Unset while the suite has no HTTPS address or the assistant is turned off |
 | `MOS_PUBLIC_URL` | `${app.scheme}://${app.host}`, the web app's `public_url` |
+| `MOS_WEB_SEARCH` | From the `webSearch` setup field, `true` or `false` (default). `true` lets `mos-config.py` lift the web toolsets; searches then go to OpenAI's server-side search under a signed-in `openai-codex` model, or to Hermes's keyless fallback (Exa, Parallel, Firecrawl, Keenable public endpoints) |
 | `HERMES_DASHBOARD_OIDC_ISSUER`, `_CLIENT_ID`, `_CLIENT_SECRET` | The app's client of MOS's sign-in. Unset until the owner turns sign-in on |
 
 Hermes refreshes a server's tools when the server announces `notifications/tools/list_changed`, which MOS sends when the owner changes what an assistant may use, so a level raised under Settings → AI assistants reaches Hermes without a restart.
 
 Another tool server, such as Home Assistant's MCP Server integration, is added on the web app's MCP page, which writes it to `mcp_servers` in `config.yaml` and its token to `/opt/data/.env`.
 
-Version 1.1.0 replaced the four tool-server setup fields with `assistant` and the web app, and needs MOS 0.25.0. An install that set a second server through `extraToolsUrl` adds it again on the MCP page after the update. Version 1.3.0 marks the API key an owner key (MOS 0.25.0), so it can be copied at install and replaced in the app's settings; before, Suite Manager never showed it. Version 1.3.2 asks for no key at install and keeps the API inside the container until the owner makes one; an install updated from an earlier version keeps its key. Version 1.2.0 added the password sign-in; an install updated from 1.1.0 sets it with **Set a new password** in the app's settings, and until then opens only with Sign in with My Own Suite turned on.
+Version 1.1.0 replaced the four tool-server setup fields with `assistant` and the web app, and needs MOS 0.25.0. An install that set a second server through `extraToolsUrl` adds it again on the MCP page after the update. Version 1.3.0 marks the API key an owner key (MOS 0.25.0), so it can be copied at install and replaced in the app's settings; before, Suite Manager never showed it. Version 1.3.2 asks for no key at install and keeps the API inside the container until the owner makes one; an install updated from an earlier version keeps its key. Version 1.4.0 adds the `webSearch` setting, off by default, and the refusal of locked toolset switches. Version 1.2.0 added the password sign-in; an install updated from 1.1.0 sets it with **Set a new password** in the app's settings, and until then opens only with Sign in with My Own Suite turned on.
 
 ## API
 

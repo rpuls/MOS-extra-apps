@@ -17,6 +17,16 @@
 		rewrite * /api/status
 		reverse_proxy hermes:9120
 	}
+	# mos-config.py rewrites every other toolset on each start, so the web app's switch would only
+	# pretend: refusing it makes the page say the toggle failed. Web search is a setting in Suite Manager.
+	@lockedToolset {
+		method PUT
+		path_regexp ^/api/tools/toolsets/[^/]+$
+		not path /api/tools/toolsets/memory /api/tools/toolsets/session_search /api/tools/toolsets/todo
+	}
+	handle @lockedToolset {
+		respond `{"detail":"My Own Suite keeps this off. Web search is a setting of Hermes Agent in Suite Manager."}` 403
+	}
 	handle /v1/* {
 		reverse_proxy hermes:8642
 	}

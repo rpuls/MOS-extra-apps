@@ -21,14 +21,16 @@ WEBAPP_PORT = 9120
 # The web app names a server after its key: this one reads "My Own Suite" under Connections.
 SUITE_SERVER = "my_own_suite"
 
-# The agent's own shell, files, browser, code, media and outbound web tools stay off: it
-# reaches your things only through tool servers.
+# The agent's own shell, files, browser, code and media tools stay off: it reaches your things
+# only through tool servers. Web search stays off too unless the owner turns it on.
 DISABLED_TOOLSETS = [
     "bot_room", "browser", "catalog", "code_execution", "coding", "computer_use", "cronjob",
     "connections", "debugging", "delegation", "desktop_ui", "discord", "discord_admin",
     "file", "image_gen", "kanban", "onboarding", "project", "safe", "search", "skills",
     "terminal", "tts", "video", "video_gen", "vision", "web", "x_search",
 ]
+# Hermes strips a tool when any disabled toolset holds it, so web search needs every one of these lifted.
+WEB_TOOLSETS = {"coding", "debugging", "safe", "search", "web"}
 
 
 def env(name):
@@ -58,6 +60,16 @@ def own_network():
             if destination != "0.0.0.0":
                 return str(ipaddress.ip_network(f"{destination}/{mask}"))
     return None
+
+
+def apply_web_search(config):
+    if env("MOS_WEB_SEARCH").lower() != "true":
+        config.setdefault("agent", {})["disabled_toolsets"] = DISABLED_TOOLSETS
+        return
+    config.setdefault("agent", {})["disabled_toolsets"] = [t for t in DISABLED_TOOLSETS if t not in WEB_TOOLSETS]
+    cli = (config.get("platform_toolsets") or {}).get("cli")
+    if isinstance(cli, list) and "web" not in cli:
+        cli.append("web")
 
 
 def apply_tool_server(config):
@@ -96,7 +108,7 @@ def main():
         config["model"] = model
     else:
         config.pop("model", None)
-    config.setdefault("agent", {})["disabled_toolsets"] = DISABLED_TOOLSETS
+    apply_web_search(config)
     apply_tool_server(config)
     apply_webapp(config)
     config.setdefault("security", {})["allow_lazy_installs"] = False
